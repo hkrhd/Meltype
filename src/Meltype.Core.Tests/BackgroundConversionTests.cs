@@ -6,6 +6,7 @@ using Meltype.Composition;
 using Meltype.Config;
 using Meltype.Engine;
 using Meltype.Input;
+using Meltype.Ime;
 using Meltype.Learning;
 
 namespace Meltype.Tests;
@@ -99,10 +100,11 @@ internal static class BackgroundConversionTests
             Interlocked.Increment(ref calls);
             if (n == 1) throw new InvalidOperationException("試し");
         });
+        // 壊れたワーカーは何秒待っても終わらないので、時間切れは長くてよい。Windows の CI では、1 件目の処理 (例外をログに書く) に 5 秒以上かかったことがある
         worker.Submit(1);
-        Assert.True(worker.Wait(1, 5000), "例外でも終わる");
+        Assert.True(worker.Wait(1, 30000), "例外でも終わる");
         worker.Submit(2);
-        Assert.True(worker.Wait(2, 5000), "次の要求も処理する");
+        Assert.True(worker.Wait(2, 30000), "次の要求も処理する");
         Assert.Equal(2, Volatile.Read(ref calls));
     }
 
@@ -115,9 +117,9 @@ internal static class BackgroundConversionTests
         converter.ResultReady += ready.Set;
         var session = Session(converter);
 
-        var watch = Stopwatch.StartNew();
+        // 経過時間で確かめると、プロセスで初めて打鍵を処理するときの JIT の時間も入る。変換エンジンは release まで答えないので、打鍵が答えを待てば ready が立つ
         var results = SessionFacadeTests.Type(session, "nihongo");
-        Assert.True(watch.ElapsedMilliseconds < 2000, $"打鍵は答えを待たない ({watch.ElapsedMilliseconds}ms)");
+        Assert.True(!ready.IsSet, "打鍵は答えを待たない");
         Assert.Equal("にほんご", results[^1].View?.Text);
 
         release.Set();
@@ -234,7 +236,8 @@ internal static class BackgroundConversionTests
             var chosen = moved?.Text;
             Assert.True(chosen != "にほんご", $"選び直した: {chosen}");
             release.Set();
-            var view = RefreshUntil(session, v => v.Candidates.Contains("日本語"));
+            // 1 回の作り直しの途中で答えが届くと、日本語 が にほんご の下に入った一覧が一度出る。答えがすべて届いた後の一覧を待つ
+            var view = RefreshUntil(session, v => v.Candidates is ["日本語", ..]);
             Assert.Equal(chosen, view?.Text, "選んでいる候補は変えない");
             Assert.Equal("日本語", view?.Candidates[0], "新しい候補は上に入る");
             Assert.Equal(view!.Candidates.ToList().IndexOf(chosen!), view.SelectedIndex);
@@ -262,6 +265,49 @@ internal static class BackgroundConversionTests
         public override string? Convert(string hiragana, string? before) => string.Concat(Clauses.Select(c => c.Text));
 
         public override IReadOnlyList<ConversionClause>? ConvertClauses(string hiragana, string? before) => Clauses;
+    }
+
+    [Test]
+    public static void Refresh_AfterEnterOrFocusCommitDoesNotReviveTheFinishedInput()
+    {
+        foreach (var focusCommit in new[] { false, true })
+        {
+            var converter = new ChangingAnswer { Clauses = [new("にほんご", "日本語")] };
+            var session = Session(converter);
+            SessionFacadeTests.Type(session, "nihongo ");
+            var committed = focusCommit ? session.CommitPending() : session.HandleKey(VirtualKeys.Return, null, false, false, false, false);
+            Assert.Equal("日本語", string.Concat(committed.Commits.Select(c => c.Text)), $"確定: {focusCommit}");
+
+            converter.Clauses = [new("にほんご", "二本語")];
+            var arrived = session.Send(new ImeEvent.ConversionFinished());
+            Assert.True(arrived.View is null && arrived.Commits.Count == 0, "確定後の答えで未確定入力を復活させず、二重に確定しない");
+
+            converter.Clauses = [new("きょう", "今日")];
+            var next = SessionFacadeTests.Type(session, "kyou ")[^1].View;
+            Assert.Equal("今日", next?.Text, "次の入力は、新しい読みの変換になる");
+            Assert.True(next?.Candidates.Contains("二本語") == false, "前の読みの候補を持ち越さない");
+        }
+    }
+
+    [Test]
+    public static void Refresh_AfterEscapeOrDeletingAllTextDoesNotReviveCancelledInput()
+    {
+        foreach (var deleteAll in new[] { false, true })
+        {
+            var converter = new ChangingAnswer { Clauses = [new("にほんご", "日本語")] };
+            var session = Session(converter);
+            SessionFacadeTests.Type(session, "nihongo");
+            if (deleteAll)
+            {
+                for (var i = 0; i < "nihongo".Length; i++) session.HandleKey(VirtualKeys.Back, null, false, false, false, false);
+            }
+            else session.HandleKey(VirtualKeys.Escape, null, false, false, false, false);
+
+            converter.Clauses = [new("にほんご", "二本語")];
+            var arrived = session.Send(new ImeEvent.ConversionFinished());
+            Assert.True(arrived.View is null && arrived.Commits.Count == 0, $"取り消した入力を後から表示・確定しない: {deleteAll}");
+            Assert.True(!session.IsComposing, "入力は終わっている");
+        }
     }
 
     [Test]

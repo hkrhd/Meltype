@@ -12,6 +12,7 @@
     "sentences": "node scripts/make-sentences.mjs"
   },
   "devDependencies": {
+    "playwright-core": "1.64.0",
     "wrangler": "^4.154.0"
   }
 }

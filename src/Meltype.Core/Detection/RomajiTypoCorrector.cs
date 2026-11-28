@@ -15,7 +15,7 @@ internal readonly record struct RomajiFix(string Wrong, string Right, string Kan
 /// (隣のキーとの打ち間違い・入れ替わり・抜け・余計な 1 文字) のうち、よく使う語の読みでいちばん自然に区切れるものを選ぶ。
 /// 直したところが知っている語 (2 文字以上か、ます・です・て などの付属語) に入らなければ直さない。
 /// </summary>
-public sealed class RomajiTypoCorrector
+internal sealed class RomajiTypoCorrector
 {
     private readonly RomajiDetector _romaji;
     // よく使う語の読み (Load で作ったときは、かな入力の判定と同じ CommonReadings を共有する) と、付属語・活用した形
@@ -61,7 +61,8 @@ public sealed class RomajiTypoCorrector
 
     // readings-rare.txt の語の活用した形 (かんれんづけ)
     private static readonly Lazy<PackedWordSet> RareForms = new(() =>
-        PackedWordSet.FromWords(Conjugations(CommonReadings.RareText()).Where(form => !CommonReadings.Rare.Contains(form))));
+        // 短い読みを足しても、そこから 2 文字以下の活用形 (くべる → くべ = cube) は作らない。
+        PackedWordSet.FromWords(Conjugations(CommonReadings.RareText()).Where(form => form.Length >= 3 && !CommonReadings.Rare.Contains(form))));
 
     public static RomajiTypoCorrector Load(RomajiDetector romaji) => new(romaji, CommonReadings.Words, CommonForms.Value);
 
@@ -105,7 +106,7 @@ public sealed class RomajiTypoCorrector
         "だ", "です", "でし", "でしょ", "ます", "まし", "ませ", "ましょ", "た", "て", "で", "だっ", "ない", "なかっ", "なく", "なけれ",
         "たい", "たく", "たかっ", "れる", "れ", "られ", "られる", "せる", "せ", "させ", "させる", "ば", "う", "よう", "ん",
         "し", "する", "さ", "しろ", "すれ", "して", "した", "しない", "こと", "もの", "ので", "から", "まで", "より", "けど", "けれど",
-        "ながら", "って", "という", "でも", "ください", "くださ", "ちゃ", "じゃ", "じゃない", "ちゃう", "いる", "い", "いた", "いて",
+        "ながら", "って", "という", "では", "でも", "ください", "くださ", "ちゃ", "じゃ", "じゃない", "ちゃう", "いる", "い", "いた", "いて",
         "ある", "あり", "あっ", "おり", "おる", "ござい", "ございます", "だけ", "しか", "ほど", "くらい", "ぐらい", "など", "なら",
         "たら", "だら", "たり", "だり", "ずつ", "そう", "らしい", "みたい", "ほう", "とき", "ところ", "ため", "はず", "わけ",
         "ました", "ません", "ましょう", "ませんでした", "でした", "でしょう", "ている", "ていた", "てい", "てる", "てた", "ちゃった", "なかった", "たかった",
@@ -126,7 +127,8 @@ public sealed class RomajiTypoCorrector
                 if (word[^1] != 'る') break;
                 // て・た 形 (と て の縮まった ちゃ・ちゃった の ちゃっ) も 1 語にする: 語幹が 1 文字 (み・き) だと 1 文字の語の重みになり、
                 // み|て が英単語 mite に、き|ちゃ が kit + や に負ける
-                foreach (var ending in (string[])["", "て", "た", "ちゃ", "ちゃっ"]) forms.Add(stem + ending);
+                // 命令形 (みろ・たべろ) も、ろ が 1 文字の語にならないよう 1 語にする (みろ が英単語 miro に負ける)
+                foreach (var ending in (string[])["", "て", "た", "ちゃ", "ちゃっ", "ろ"]) forms.Add(stem + ending);
                 break;
             case "i":
                 if (word[^1] != 'い') break;
@@ -151,7 +153,14 @@ public sealed class RomajiTypoCorrector
                     "v5b" or "v5m" or "v5n" => "ん",
                     _ => null,
                 };
-                if (onbin is not null) forms.Add(stem + onbin);
+                if (onbin is not null)
+                {
+                    forms.Add(stem + onbin);
+                    // 音便の て・た 形 (まって・よんで) も 1 語にする: まっ|て に分けると、英単語 (matte) 1 語と同じ重みにしかならない
+                    var voiced = kind is "v5g" or "v5b" or "v5m" or "v5n";
+                    forms.Add(stem + onbin + (voiced ? "で" : "て"));
+                    forms.Add(stem + onbin + (voiced ? "だ" : "た"));
+                }
                 // ござる・いらっしゃる・なさる は ます の前が い (ございます)
                 if (kind == "v5aru") forms.Add(stem + "い");
                 break;

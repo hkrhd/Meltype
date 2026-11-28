@@ -32,7 +32,7 @@ if [[ ! "$debversion" =~ ^[0-9][A-Za-z0-9.+~]*$ ]]; then
     exit 1
 fi
 
-for f in libMeltypeNative.so ibus-engine-meltype meltype-settings ibus-setup-meltype.desktop meltype.xml icon.png LICENSE THIRD-PARTY-NOTICES.md mozc/meltype_mozc_helper zenzai/llama-server; do
+for f in libMeltypeNative.so ibus-engine-meltype meltype-settings libSkiaSharp.so libHarfBuzzSharp.so ibus-setup-meltype.desktop meltype.xml icon.png LICENSE THIRD-PARTY-NOTICES.md mozc/meltype_mozc_helper zenzai/llama-server; do
     [[ -e "$src/$f" ]] || { echo "必要なファイルがありません: $src/$f (先に linux/build.sh を実行してください)" >&2; exit 1; }
 done
 command -v dpkg-deb > /dev/null || { echo "dpkg-deb がありません (Debian / Ubuntu で実行してください)" >&2; exit 1; }
@@ -53,9 +53,9 @@ root="$stage/root"
 
 echo "== 中身を並べる ($root)"
 mkdir -p "$root$target" "$root/usr/share/ibus/component" "$root/usr/share/doc/meltype" "$root/usr/bin" "$root/usr/share/applications" "$root/DEBIAN"
-cp -R "$src/libMeltypeNative.so" "$src/ibus-engine-meltype" "$src/meltype-settings" "$src/icon.png" "$src/mozc" "$src/zenzai" "$src/LICENSE" "$src/THIRD-PARTY-NOTICES.md" "$root$target/"
+cp -R "$src/libMeltypeNative.so" "$src/ibus-engine-meltype" "$src/meltype-settings" "$src/libSkiaSharp.so" "$src/libHarfBuzzSharp.so" "$src/icon.png" "$src/mozc" "$src/zenzai" "$src/LICENSE" "$src/THIRD-PARTY-NOTICES.md" "$root$target/"
 find "$root$target/zenzai" -type f -exec chmod 644 {} +
-chmod 644 "$root$target/libMeltypeNative.so" "$root$target/icon.png" "$root$target/LICENSE" "$root$target/THIRD-PARTY-NOTICES.md"
+chmod 644 "$root$target/libMeltypeNative.so" "$root$target/libSkiaSharp.so" "$root$target/libHarfBuzzSharp.so" "$root$target/icon.png" "$root$target/LICENSE" "$root$target/THIRD-PARTY-NOTICES.md"
 chmod 755 "$root$target/ibus-engine-meltype" "$root$target/meltype-settings" "$root$target/mozc/meltype_mozc_helper" "$root$target/zenzai/llama-server"
 sed "s|@DIR@|$target|g" "$src/meltype.xml" > "$root/usr/share/ibus/component/meltype.xml"
 ln -s "$target/meltype-settings" "$root/usr/bin/meltype-settings"
@@ -84,7 +84,10 @@ License: GPL-3.0-or-later
 EOF
 find "$root" -type d -exec chmod 755 {} +
 
-# 依存: 本体 (NativeAOT)・Mozc の変換ヘルパー・Zenzai の llama-server が使う C / C++ のライブラリと zlib、IBus のエンジンと設定画面 (Python・GTK 4)。
+# 依存: 本体 (NativeAOT)・Mozc の変換ヘルパー・Zenzai の llama-server が使う C / C++ のライブラリと zlib、IBus のエンジン (Python)、
+# 設定アプリ (Avalonia) が使う fontconfig (日本語のフォントを fc-match で探す) と、dlopen で読む X11 のライブラリ。
+# ICU は .NET が実行時に dlopen する (InvariantGlobalization=false)。無いと設定アプリは起動直後に abort する (#2415 の調査で確認)。
+# ICU のパッケージ名は版を含み、どの版でも満たす仮想パッケージが無いので、対応する Debian 12 (72)・Ubuntu 24.04 (74) 以降の版を並べる
 # IBus は fcitx5 だけで使う人もいるので Recommends にする
 installed_size="$(du -sk --exclude=DEBIAN "$root" | cut -f1)"
 {
@@ -93,7 +96,7 @@ installed_size="$(du -sk --exclude=DEBIAN "$root" | cut -f1)"
     echo "Architecture: $arch"
     echo "Maintainer: Yukishiro <https://github.com/yksr-melt/Meltype>"
     echo "Installed-Size: $installed_size"
-    echo "Depends: libc6, libstdc++6, libgcc-s1, zlib1g, python3 (>= 3.9), python3-gi, gir1.2-gtk-4.0"
+    echo "Depends: libc6, libstdc++6, libgcc-s1, zlib1g, libicu78 | libicu77 | libicu76 | libicu75 | libicu74 | libicu72, python3 (>= 3.9), python3-gi, libfontconfig1, fontconfig, libx11-6, libice6, libsm6, libxcursor1, libxext6, libxfixes3, libxi6, libxrandr2"
     echo "Recommends: ibus, gir1.2-ibus-1.0"
     if $with_fcitx5; then echo "Suggests: fcitx5"; fi
     echo "Section: utils"

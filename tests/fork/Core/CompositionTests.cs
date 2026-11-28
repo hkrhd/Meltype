@@ -288,7 +288,6 @@ internal static partial class CompositionTests
         {
             var memory = new LanguageMemory(null);
             if (learned is { } english) memory.Remember("no", english, explicitChoice: true);
-            Detector.Memory = memory;
             try
             {
                 foreach (var live in new[] { false, true })
@@ -324,7 +323,6 @@ internal static partial class CompositionTests
             }
             finally
             {
-                Detector.Memory = null;
             }
         }
     }
@@ -334,7 +332,6 @@ internal static partial class CompositionTests
     {
         var memory = new LanguageMemory(null);
         memory.Remember("ka", true, explicitChoice: true);
-        Detector.Memory = memory;
         try
         {
             foreach (var live in new[] { false, true })
@@ -350,7 +347,6 @@ internal static partial class CompositionTests
         }
         finally
         {
-            Detector.Memory = null;
         }
     }
 
@@ -361,7 +357,6 @@ internal static partial class CompositionTests
         memory.Remember("main", true);
         memory.Remember("no", true, explicitChoice: true);
         memory.Remember("me", true, explicitChoice: true);
-        Detector.Memory = memory;
         try
         {
             foreach (var live in new[] { false, true })
@@ -393,7 +388,6 @@ internal static partial class CompositionTests
         }
         finally
         {
-            Detector.Memory = null;
         }
     }
 

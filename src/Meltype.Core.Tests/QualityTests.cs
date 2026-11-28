@@ -244,7 +244,7 @@ internal static class Quality
         new("混在", "dottonet", "dotとnet"),
         new("混在", "rdstoredshift", "rdsとredshift"),
         new("混在", "mottopython", "もっとPython"),
-        new("混在", "uikittoswiftui", "uikitとSwiftUI"),
+        new("混在", "uikittoswiftui", "UIKitとSwiftUI"),
         // 英単語の最後の t + s は つ にしないが、つ まで読むと日本語の語になるなら つ (しゅつ・おちつ)
         new("日本語", "teishutsushita", "ていしゅつした"),
         new("日本語", "ochitsuite", "おちついて"),
@@ -330,7 +330,50 @@ internal static class Quality
         ("# comment ", LineKind.Comment),
         ("    ## 見出し", LineKind.Comment),
         ("#include <stdio.h>", LineKind.Code),
-        ("#region Foo", LineKind.Code),
+        ("#region Foo", LineKind.Comment),
+        ("#error 設定がありません", LineKind.Comment),
+        ("#warning 旧形式です", LineKind.Comment),
+        ("#endregion 設定の読み込み", LineKind.Comment),
+        ("#pragma region 設定の読み込み", LineKind.Comment),
+        ("#pragma endregion 設定の読み込み", LineKind.Comment),
+        ("#pragma once", LineKind.Code),
+        ("#pragma regions NAME", LineKind.Code),
+        ("#", LineKind.Comment),
+        ("#コメント", LineKind.Comment),
+        ("#foo", LineKind.Code),
+        ("#include<stdio.h>", LineKind.Code),
+        ("#if(FOO)", LineKind.Code),
+        ("#include日本語", LineKind.Code),
+        ("#define NAME", LineKind.Code),
+        ("#include <stdio.h> // 説明", LineKind.Comment),
+        ("#TODO kyouha", LineKind.Code),
+        ("#region_extra NAME", LineKind.Code),
+        ("#warning2 NAME", LineKind.Code),
+        ("#Region NAME", LineKind.Code),
+        ("#1foo NAME", LineKind.Code),
+        ("#_foo NAME", LineKind.Code),
+        ("#include\tNAME", LineKind.Code),
+        ("#include\u00a0NAME", LineKind.Code),
+        ("#!/usr/bin/env bash", LineKind.Code),
+        ("#[derive(Clone)]", LineKind.Code),
+        ("    #![allow(unused)]", LineKind.Code),
+        ("/* 説明 */ #ifndef NAME", LineKind.Code),
+        (" /* a */ /* b */ #define NAME", LineKind.Code),
+        ("/* 説明 */ #region 見出し", LineKind.Comment),
+        ("kome #include", LineKind.Code),
+        ("kome #TODO", LineKind.Code),
+        ("value = 1  #[きょうは]", LineKind.Code),
+        ("r#type", LineKind.Code),
+        ("ver#eval", LineKind.Code),
+        ("${#name}", LineKind.Code),
+        ("kome#コメント", LineKind.Comment),
+        ("kome#", LineKind.Comment),
+        ("kome# コメント", LineKind.Comment),
+        ("kome #コメント", LineKind.Comment),
+        ("日本語#TODO", LineKind.Code),
+        ("kome /* 説明 */ #include NAME", LineKind.Code),
+        ("説明 */ #include NAME", LineKind.Code),
+        ("str = \"word: #{word", LineKind.String),
         ("print(\"hello ", LineKind.String),
         ("print(\"hi\") ", LineKind.Code),
         ("console.log('abc", LineKind.String),
@@ -414,28 +457,39 @@ Dictionary<string, (int Pass, int Total)> ByCategory, List<string> Failures, Lis
         public double Rate => Total == 0 ? 1 : (double)Pass / Total;
     }
 
+    /// <summary>打鍵の例 (Typing) を打って Enter で確定した結果。日英の区切りの重みを探す道具 (--tune-weights) も使う。</summary>
+    internal static IEnumerable<(string Category, Case Case)> TypingResults(CompositionDetector detector)
+    {
+        foreach (var c in Typing)
+        {
+            var k = new CompositionTests.Keyboard(detector: detector);
+            k.Host.PrecedingText = c.Before;
+            k.Type(c.Typed + "\n");
+            var actual = k.Host.Document;
+            var input = $"{(c.Before is null ? "" : $"「{c.Before}」+ ")}{c.Typed}";
+            yield return (c.Category, new Case($"[{c.Category}] {input}", actual == c.Expected, $"{input} → {actual} (期待: {c.Expected})"));
+        }
+    }
+
     public static Result Run()
     {
         var categories = new Dictionary<string, (int Pass, int Total)>();
         var failures = new List<string>();
         var cases = new List<Case>();
+        void Add(string category, Case c)
+        {
+            cases.Add(c);
+            var (pass, total) = categories.GetValueOrDefault(category);
+            categories[category] = (pass + (c.Ok ? 1 : 0), total + 1);
+            if (!c.Ok) failures.Add($"[{category}] {c.Detail}");
+        }
         void Score(string category, bool ok, string detail)
         {
             var arrow = detail.IndexOf(" → ", StringComparison.Ordinal);
-            cases.Add(new Case($"[{category}] {(arrow >= 0 ? detail[..arrow] : detail)}", ok, detail));
-            var (pass, total) = categories.GetValueOrDefault(category);
-            categories[category] = (pass + (ok ? 1 : 0), total + 1);
-            if (!ok) failures.Add($"[{category}] {detail}");
+            Add(category, new Case($"[{category}] {(arrow >= 0 ? detail[..arrow] : detail)}", ok, detail));
         }
 
-        foreach (var c in Typing)
-        {
-            var k = new CompositionTests.Keyboard();
-            k.Host.PrecedingText = c.Before;
-            k.Type(c.Typed + "\n");
-            var actual = k.Host.Document;
-            Score(c.Category, actual == c.Expected, $"{(c.Before is null ? "" : $"「{c.Before}」+ ")}{c.Typed} → {actual} (期待: {c.Expected})");
-        }
+        foreach (var (category, c) in TypingResults(CompositionTests.Detector)) Add(category, c);
 
         // かな入力 (JIS)
         foreach (var (keys, expected) in new[] { ("byiaf", "こんにちは"), ("google", "Google"), ("t@u", "がな"), ("github", "GitHub") })
@@ -449,7 +503,7 @@ Dictionary<string, (int Pass, int Total)> ByCategory, List<string> Failures, Lis
         // コードの行
         foreach (var (line, expected) in CodeLines)
         {
-            var actual = LineContext.Classify(line);
+            var actual = LineContext.ClassifyText(line, new Config.Settings());
             Score("コードの行", actual == expected, $"「{line}」→ {actual} (期待: {expected})");
         }
         foreach (var (process, name, className, expected) in Focuses)

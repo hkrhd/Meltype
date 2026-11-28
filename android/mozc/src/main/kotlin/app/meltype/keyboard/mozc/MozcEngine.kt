@@ -17,7 +17,10 @@ import org.mozc.android.inputmethod.japanese.protobuf.ProtoCommands
  *
  * Mozc の本体はプロセス全体で1つなので、[open] は何度呼んでも同じものを返す。
  */
-class MozcEngine private constructor() {
+class MozcEngine private constructor(profile: File) {
+    /** Mozc がユーザー辞書を読むファイル (プロファイルの user_dictionary.db)。 */
+    val userDictionaryFile = File(profile, "user_dictionary.db")
+
     /** 命令を1つ送る。失敗は null。どのスレッドから呼んでもよい（1つずつ順に処理する）。 */
     @Synchronized
     fun eval(input: ProtoCommands.Input): ProtoCommands.Output? {
@@ -43,15 +46,17 @@ class MozcEngine private constructor() {
             try {
                 val dir = File(context.noBackupFilesDir, "mozc")
                 val data = installDictionary(dir, versionKey(context)) { context.assets.open(DATA_FILE) }
-                val profile = File(dir, "profile")
-                if (!profile.isDirectory && !profile.mkdirs()) return null
+                // Mozc には学習させないので、前の版が覚えさせた文節の区切りと候補 (boundary.db・segment.db など) は開くたびに捨てる。
+                // 読みを誤った位置で区切る変換を固定してしまう (issue #2014)。
+                val profile = File(dir, "profile").apply { deleteRecursively() }
+                if (!profile.mkdirs()) return null
                 if (!MozcJni.initialize()) return null
                 if (!MozcJni.onPostLoad(profile.path, data.path)) return null
                 // 辞書を読めなかったとき、onPostLoad は true のまま、辞書なしの Mozc で動き出す。
                 // そのときの辞書の版は "0.0.0" になるので、それで見分ける。
                 val version = MozcJni.getDataVersion()
                 if (version.isEmpty() || version == NO_DICTIONARY_VERSION) return null
-                MozcEngine().also { opened = it }
+                MozcEngine(profile).also { opened = it }
             } catch (e: Exception) {
                 Log.w(TAG, "open: ${e.javaClass.simpleName}")
                 null

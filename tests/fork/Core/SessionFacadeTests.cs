@@ -102,7 +102,6 @@ internal static partial class SessionFacadeTests
             var detector = CompositionDetector.CreateDefault();
             var memory = new LanguageMemory(null);
             if (learned) memory.Remember(input, true, explicitChoice: true);
-            detector.Memory = memory;
             var session = new TestSession(() => new Settings { LiveConversion = live },
                 services: new CompositionServices { Languages = memory }, detector: detector);
             Type(session, before);
@@ -133,7 +132,6 @@ internal static partial class SessionFacadeTests
             memory.Remember("toto", true, explicitChoice);
             memory.Remember("sushi", true, explicitChoice);
             memory.Remember("sushi", true, explicitChoice);
-            detector.Memory = memory;
             var session = new TestSession(() => new Settings { LiveConversion = live },
                 services: new CompositionServices { Languages = memory }, detector: detector);
             Assert.Equal(expected, Type(session, input, before)[^1].View?.Text,
@@ -166,7 +164,6 @@ internal static partial class SessionFacadeTests
             var memory = new LanguageMemory(null);
             foreach (var word in new[] { "toto", "line", "google", "github", "python", "amazon", "feature", "xqtool", "main" })
                 memory.Remember(word, true, explicitChoice: true);
-            detector.Memory = memory;
             var session = new TestSession(() => new Settings { LiveConversion = live },
                 services: new CompositionServices { Languages = memory }, detector: detector);
             Assert.Equal(expected, Type(session, input, before)[^1].View?.Text,
@@ -187,7 +184,6 @@ internal static partial class SessionFacadeTests
             var detector = CompositionDetector.CreateDefault();
             var memory = new LanguageMemory(null);
             if (learned is { } english) memory.Remember(raw, english, explicitChoice: true);
-            detector.Memory = memory;
             var session = new TestSession(() => new Settings { LiveConversion = live },
                 services: new CompositionServices { Languages = memory }, detector: detector);
             Type(session, prefix);

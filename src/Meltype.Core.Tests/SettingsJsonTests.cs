@@ -9,6 +9,51 @@ namespace Meltype.Tests;
 internal static class SettingsJsonTests
 {
     [Test]
+    public static void SettingsJson_CommentChoicesDefaultOnAndRoundTripProfiles()
+    {
+        string[] keys = [nameof(Settings.CodeCommentSlash), nameof(Settings.CodeCommentHash), nameof(Settings.CodeCommentDash),
+            nameof(Settings.CodeCommentBlock), nameof(Settings.CodeCommentHtml), nameof(Settings.CodeCommentRem)];
+        static void Check(Settings settings, string[] keys, bool[] expected)
+        {
+            using var json = JsonDocument.Parse(settings.ToJson());
+            for (var i = 0; i < keys.Length; i++)
+                Assert.Equal(expected[i], json.RootElement.GetProperty(keys[i]).GetBoolean(), keys[i]);
+        }
+        var directory = Path.Combine(Path.GetTempPath(), "meltype-comment-settings-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "config.json");
+            // 旧設定・一部だけ書いた設定でも、省略した記号はすべて ON。
+            foreach (var json in new[] { "{}", "{\"SettingsVersion\":12}", "{\"SettingsVersion\":13}", "{\"CodeCommentDash\":false}" })
+            {
+                File.WriteAllText(path, json);
+                var settings = Settings.Load(path);
+                bool[] expected = [true, true, !json.Contains("CodeCommentDash"), true, true, true];
+                Check(settings, keys, expected);
+                settings.Clone().Save(path);
+                Check(Settings.Load(path), keys, expected);
+            }
+            var standard = new Settings().Normalize();
+            var comments = standard.AddProfile("英語コメント")!;
+            comments.CodeCommentSlash = false;
+            comments.CodeCommentHash = false;
+            comments.CodeCommentDash = false;
+            comments.CodeCommentBlock = false;
+            comments.CodeCommentHtml = false;
+            comments.CodeCommentRem = false;
+            var switched = comments.SwitchProfile(Settings.DefaultProfileName);
+            Check(switched, keys, [true, true, true, true, true, true]);
+            switched.Clone().Save(path);
+            var restored = Settings.Load(path).SwitchProfile("英語コメント");
+            Check(restored, keys, [false, false, false, false, false, false]);
+            restored.Save(path);
+            Check(Settings.Load(path), keys, [false, false, false, false, false, false]);
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }
+
+    [Test]
     public static void SettingsJson_ShowGuideDefaultsOnAndRoundTrips()
     {
         var directory = Path.Combine(Path.GetTempPath(), "meltype-guide-settings-" + Guid.NewGuid().ToString("N"));
@@ -61,6 +106,32 @@ internal static class SettingsJsonTests
             Settings.MigrateToV11(values);
             Assert.Equal(expected, values["GitHubRepository"]?.GetValue<string>(), json);
             Assert.True(!values.ContainsKey("GitHubIssueCandidates"), "消した項目は残さない: " + json);
+        }
+    }
+
+    [Test]
+    public static void SettingsJson_ShowTypedKeysMovesToTheChoice()
+    {
+        // v13: ShowTypedKeys (真偽値) を TypedKeys (選択肢) にした。プロファイルごとの ON・OFF も残る
+        var path = Path.GetTempFileName();
+        try
+        {
+            foreach (var (json, expected) in new[]
+            {
+                ("{\"SettingsVersion\":12,\"ShowTypedKeys\":false}", TypedKeysStyle.Off),
+                ("{\"SettingsVersion\":12,\"ShowTypedKeys\":true}", TypedKeysStyle.Keys),
+                ("{\"SettingsVersion\":12}", TypedKeysStyle.Keys),
+            })
+            {
+                File.WriteAllText(path, json);
+                Assert.Equal(expected, Settings.Load(path).TypedKeys, json);
+            }
+            File.WriteAllText(path, "{\"SettingsVersion\":12,\"ShowTypedKeys\":false,\"Profiles\":[{\"Name\":\"別\",\"Values\":{\"ShowTypedKeys\":true}}]}");
+            Assert.Equal(TypedKeysStyle.Keys, Settings.Load(path).SwitchProfile("別").TypedKeys, "OFF のプロファイルから ON のプロファイルに切り替える");
+        }
+        finally
+        {
+            File.Delete(path);
         }
     }
 
@@ -318,9 +389,9 @@ internal static class SettingsJsonTests
         {
             var config = Path.Combine(directory, "config.json");
             var statePath = Path.Combine(directory, "state.json");
-            File.WriteAllText(config, "{ \"SettingsVersion\": 7, \"WelcomeShown\": true, \"TsfIntroduced\": true, \"TsfOffered\": true, \"ReleaseNotesShown\": \"1.4.0\", \"SettingsShowHelp\": false, \"SettingsWheelChangesValue\": false }");
+            File.WriteAllText(config, "{ \"SettingsVersion\": 7, \"WelcomeShown\": true, \"TsfIntroduced\": true, \"TsfOffered\": true, \"ReleaseNotesShown\": \"1.4.0\" }");
             var state = AppState.Load(statePath, config);
-            Assert.True(state is { WelcomeShown: true, TsfIntroduced: true, TsfOffered: true, ReleaseNotesShown: "1.4.0", SettingsShowHelp: false, SettingsWheelChangesValue: false }, "config.json の値を引き継ぐ");
+            Assert.True(state is { WelcomeShown: true, TsfIntroduced: true, TsfOffered: true, ReleaseNotesShown: "1.4.0" }, "config.json の値を引き継ぐ");
             Assert.True(File.Exists(statePath), "すぐに state.json に書く");
 
             Settings.Load(config);
@@ -333,7 +404,7 @@ internal static class SettingsJsonTests
 
             File.Delete(statePath);
             File.Delete(config);
-            Assert.True(AppState.Load(statePath, config) is { WelcomeShown: false, TsfIntroduced: false, SettingsShowHelp: true }, "初めて起動したときは既定値");
+            Assert.True(AppState.Load(statePath, config) is { WelcomeShown: false, TsfIntroduced: false }, "初めて起動したときは既定値");
         }
         finally { Directory.Delete(directory, recursive: true); }
     }

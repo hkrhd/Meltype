@@ -6,6 +6,11 @@ namespace Meltype.Libraries.Lexicon;
 /// <summary>組み込み辞書 (dictionaries/*.txt を埋め込んだもの) とユーザー辞書を読む。</summary>
 internal static class DictionarySource
 {
+    // 英単語の判定と予測は同じ一覧を引くため、本文と索引は一度だけ用意する。
+    private static readonly Lazy<PackedWordSet> EnglishWordList = new(() => PackedWordSet.FromLines(ReadEmbedded("english-words.txt")));
+
+    internal static PackedWordSet EnglishWords => EnglishWordList.Value;
+
     /// <summary>組み込み辞書 name の本文。フォークで足した同名の辞書 (dictionaries/fork/) があれば後ろに続ける。</summary>
     public static string ReadEmbedded(string name)
     {
@@ -73,8 +78,9 @@ internal static class DictionarySource
             if (!File.Exists(userFile)) yield break;
             text = File.ReadAllText(userFile);
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // 読めないユーザーの一覧は無いものとして、同梱の一覧だけを使う
             yield break;
         }
         foreach (var word in ParseWords(text)) yield return word;

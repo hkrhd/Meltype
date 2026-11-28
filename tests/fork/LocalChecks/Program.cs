@@ -13,9 +13,7 @@ var appDirectory = Environment.GetEnvironmentVariable("MELTYPE_APP_DIR") ?? thro
 if (Environment.GetEnvironmentVariable("MELTYPE_DATA_DIR") is not { Length: > 0 }) throw new InvalidOperationException("MELTYPE_DATA_DIR がありません");
 Console.OutputEncoding = new System.Text.UTF8Encoding(false);
 using var runtime = MeltypeRuntime.OpenDefault();
-var converter = runtime.CreateConverter(appDirectory);
-if (!converter.MozcInstalled) throw new InvalidOperationException($"{appDirectory}/mozc に Mozc の変換ヘルパーがありません");
-converter.WarmUp();
+if (!runtime.StartConverter(appDirectory)) throw new InvalidOperationException($"{appDirectory}/mozc に Mozc の変換ヘルパーがありません");
 var environment = new LocalEnvironment(runtime.Snippets);
 var failures = 0;
 
@@ -26,7 +24,7 @@ void Check(string name, bool condition)
 }
 
 Document NewDocument() =>
-    new(new ImeHost(environment, runtime.SessionParts(converter, converter.Candidates, converter.Reading), () => runtime.Settings.Current));
+    new(runtime.CreateHost(environment, () => runtime.Settings.Current, () => false));
 
 var mode = args.ElementAtOrDefault(0);
 var path = args.ElementAtOrDefault(1);

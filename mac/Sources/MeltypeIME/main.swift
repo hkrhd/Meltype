@@ -349,6 +349,7 @@ let updater = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? S
 }
 updatePrompt.updater = updater
 updater?.start()
+NativeCore.shared.startKeyCount()
 // 終了するときに llama-server を止める (ログアウトなどの終了と、SIGTERM。強制終了で残ったものは、次に起動したときに止める)
 NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in
     NativeCore.shared.shutdown()

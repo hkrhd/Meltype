@@ -8,6 +8,13 @@ namespace Meltype.Tests;
 [AttributeUsage(AttributeTargets.Method)]
 internal sealed class TestAttribute : Attribute;
 
+/// <summary>フォークの仕様と衝突して実行しないテスト。理由を残し、upstream のテストはそのまま保つ。</summary>
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class IgnoreAttribute(string reason) : Attribute
+{
+    public string Reason { get; } = reason;
+}
+
 internal sealed class AssertionException(string message) : Exception(message);
 
 internal static class Assert
@@ -37,6 +44,9 @@ internal static class TestHost
             .Where(m => filter is null || $"{m.DeclaringType!.Name}.{m.Name}".Contains(filter, StringComparison.OrdinalIgnoreCase))
             .OrderBy(m => m.DeclaringType!.Name).ThenBy(m => m.Name)
             .ToList();
+        foreach (var test in tests.Where(m => m.GetCustomAttribute<IgnoreAttribute>() is not null))
+            Console.WriteLine($"  SKIP  {test.DeclaringType!.Name}.{test.Name}: {test.GetCustomAttribute<IgnoreAttribute>()!.Reason}");
+        tests = [.. tests.Where(m => m.GetCustomAttribute<IgnoreAttribute>() is null)];
 
         var failed = 0;
         foreach (var test in tests)
@@ -45,7 +55,6 @@ internal static class TestHost
             try
             {
                 test.Invoke(null, null);
-                Console.WriteLine($"  PASS  {name}");
             }
             catch (TargetInvocationException ex) when (ex.InnerException is not null)
             {

@@ -180,7 +180,6 @@ internal static class WindowsTests
             if (mozc.Convert(new ConversionRequest("てすと", null)) is null) return; // 起動できない環境
             mozc.Dispose();
             var before = Helpers();
-            mozc.Learn("", [new ConversionClause("てすと", "テスト")]);
             Assert.Equal(before, Helpers(), "Dispose のあとで覚えさせても、ヘルパーを起動しない");
             Assert.True(mozc.Convert(new ConversionRequest("てすと", null)) is null, "Dispose のあとは変換しない");
             Assert.Equal(before, Helpers(), "Dispose のあとで変換しても、ヘルパーを起動しない");
@@ -204,13 +203,52 @@ internal static class WindowsTests
     }
 
     [Test]
-    public static void ApplySettings_ActivatesTsfOnlyWhenSwitchingToIt()
+    public static void SettingsChange_ActivatesTsfOnlyWhenSwitchingToIt()
     {
-        // トレイでも設定画面でも、動作モードを Meltype IME に変えたら入力方式も Meltype IME にする。
+        // トレイでも設定アプリでも、動作モードを Meltype IME に変えたら入力方式も Meltype IME にする。
         Assert.True(MeltypeEngine.SwitchesToTsf(InputMode.Keyboard, InputMode.Tsf), "Meltype キーボードから");
         Assert.True(!MeltypeEngine.SwitchesToTsf(InputMode.Tsf, InputMode.Tsf), "ほかの設定だけ変えたときは切り替えない");
         Assert.True(!MeltypeEngine.SwitchesToTsf(InputMode.Keyboard, InputMode.Keyboard), "Meltype IME を使えずに元のモードに戻したときは切り替えない");
         Assert.True(!MeltypeEngine.SwitchesToTsf(InputMode.Tsf, InputMode.Keyboard), "Meltype IME から外したときは切り替えない");
+    }
+
+    [Test]
+    public static void ModifierState_UsesTheLatestPendingTransitionForThatSide()
+    {
+        var left = new KeyEvent(VirtualKeys.LShift, 0x2A, false, false, false, 0);
+        var right = new KeyEvent(VirtualKeys.RShift, 0x36, false, false, false, 0);
+        var leftUp = left with { IsUp = true };
+        Assert.True(!Keyboard.KeyboardFront.ModifierAfterPendingKeys(left.Vk, true, [leftUp]), "OS が押下中でも、保留した解放を優先する");
+        Assert.True(Keyboard.KeyboardFront.ModifierAfterPendingKeys(left.Vk, false, [left]), "OS に見えない保留中の押下も使う");
+        Assert.True(Keyboard.KeyboardFront.ModifierAfterPendingKeys(right.Vk, true, [left, leftUp]), "左を離しても押したままの右を保持する");
+        Assert.True(Keyboard.KeyboardFront.ModifierAfterPendingKeys(left.Vk, true, [leftUp, right, left]), "再押下が解放より後なら押下中");
+
+        var genericRightUp = right with { Vk = VirtualKeys.Shift, IsUp = true };
+        Assert.True(!Keyboard.KeyboardFront.ModifierAfterPendingKeys(right.Vk, true, [genericRightUp]), "汎用 Shift の解放もスキャンコードで右に反映する");
+        Assert.True(Keyboard.KeyboardFront.ModifierAfterPendingKeys(left.Vk, true, [genericRightUp]), "右の汎用 Shift を離しても左は押下中");
+        var genericLeftDown = left with { Vk = VirtualKeys.Shift, Scan = 0 };
+        Assert.True(Keyboard.KeyboardFront.ModifierAfterPendingKeys(left.Vk, false, [genericLeftDown]), "スキャンコードのない汎用 Shift は左として扱う");
+
+        var ctrl = new KeyEvent(VirtualKeys.Control, 0x1D, true, false, true, 0);
+        var alt = new KeyEvent(VirtualKeys.Menu, 0x38, false, false, true, 0);
+        Assert.True(Keyboard.KeyboardFront.ModifierAfterPendingKeys(VirtualKeys.RControl, false, [ctrl]), "拡張フラグのある汎用 Ctrl は右");
+        Assert.True(Keyboard.KeyboardFront.ModifierAfterPendingKeys(VirtualKeys.LMenu, false, [alt]), "拡張フラグのない汎用 Alt は左");
+    }
+
+    [Test]
+    public static void SettingsChange_ReportsTsfUnavailableOnlyWhenChosen()
+    {
+        // 設定アプリで動作モードを Meltype IME にしても、使えなければ Running は Meltype キーボードになる。
+        // Running で比べていたので、登録を聞けなかった
+        // 動作モードの既定は Meltype IME なので、Meltype キーボードから選び直す
+        using var engine = new MeltypeEngine(TestRuntime.Create(new Settings { Mode = InputMode.Keyboard }));
+        var reported = 0;
+        engine.TsfUnavailable += () => reported++;
+        engine.EditSettings(settings => settings.Mode = InputMode.Tsf);
+        var expected = Tip.TipServer.IsUsable ? 0 : 1;
+        Assert.Equal(expected, reported, "Meltype IME を選んだ");
+        engine.EditSettings(settings => settings.AutoDetection = !settings.AutoDetection);
+        Assert.Equal(expected, reported, "ほかの設定を変えただけでは知らせ直さない");
     }
 
     [Test]
@@ -431,85 +469,6 @@ internal static class WindowsTests
         }
     }
 
-    [Test]
-    public static void SettingsToolTip_BreaksLinesForReading()
-    {
-        Assert.Equal("ひとつめ。\nふたつめ。", UI.SettingsForm.WrapToolTip("ひとつめ。ふたつめ。"), "文ごとに改行する");
-        Assert.Equal($"{new string('あ', 39)}\nAnyDesk を使う", UI.SettingsForm.WrapToolTip($"{new string('あ', 39)}AnyDesk を使う"), "英単語の途中で折り返さない");
-        Assert.Equal($"{new string('あ', 39)}\nあ、い", UI.SettingsForm.WrapToolTip($"{new string('あ', 40)}、い"), "読点を行頭に置かない");
-        Assert.Equal($"{new string('あ', 39)}\n(OFF)", UI.SettingsForm.WrapToolTip($"{new string('あ', 39)}(OFF)"), "開き括弧を行末に置かない");
-
-        // 設定画面に出す説明すべてで、文字を落とさず、長すぎる行・行頭の閉じ括弧・行末の開き括弧を作らない
-        var descriptions = typeof(Settings).GetProperties()
-            .Select(p => p.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).OfType<System.ComponentModel.DescriptionAttribute>().FirstOrDefault()?.Description)
-            .OfType<string>().ToList();
-        Assert.True(descriptions.Count > 20, "説明を読めている");
-        foreach (var description in descriptions)
-        {
-            var wrapped = UI.SettingsForm.WrapToolTip(description);
-            Assert.Equal(description.Replace(" ", ""), wrapped.Replace("\n", "").Replace(" ", ""), description);
-            foreach (var line in wrapped.Split('\n'))
-            {
-                Assert.True(line.Sum(c => c < 0x80 ? 1 : 2) <= 80, $"長すぎる行: {line}");
-                Assert.True(line.Length > 0 && !")）」』]、。,.・".Contains(line[0]) && !"(（「『[".Contains(line[^1]), $"括弧・句読点の位置: {line}");
-            }
-        }
-    }
-
-    [Test]
-    public static void SettingsForm_UsesToggleSwitchesForEveryOnOffSetting()
-    {
-        using var engine = new MeltypeEngine(TestRuntime.Create());
-        using var form = new UI.SettingsForm(engine, new AppState());
-        var controls = Descendants(form).ToList();
-        // 設定画面に出す bool の項目は、すべてスイッチ (ON/OFF だけのプルダウン・チェックボックスを残さない)
-        var settings = typeof(Settings).GetProperties().Count(p => p.PropertyType == typeof(bool) && p.CanWrite &&
-            p.GetCustomAttributes(typeof(System.ComponentModel.BrowsableAttribute), false).OfType<System.ComponentModel.BrowsableAttribute>().FirstOrDefault()?.Browsable != false);
-        Assert.True(settings >= 30, $"ON/OFF の設定を読めている: {settings}");
-        Assert.Equal(settings + 2, controls.OfType<UI.ToggleSwitch>().Count(), "ON/OFF の設定 + 上の表示オプション 2 つ");
-        Assert.True(!controls.OfType<ComboBox>().Any(c => c.Items.Count == 2 && c.Items.Contains("ON")), "ON/OFF だけのプルダウンが残っていない");
-        Assert.True(!controls.OfType<CheckBox>().Any(), "チェックボックスが残っていない");
-        // 表の ON/OFF の列 (アプリ別設定の「有効」「入力欄とみなす」) もスイッチで、値は bool
-        var columns = controls.OfType<DataGridView>().SelectMany(g => g.Columns.Cast<DataGridViewColumn>()).ToList();
-        Assert.Equal(2, columns.OfType<UI.ToggleSwitchColumn>().Count(), "表のスイッチの列");
-        Assert.True(!columns.OfType<DataGridViewComboBoxColumn>().Any(c => c.Items.Count == 2 && c.Items.Contains("ON")), "表に ON/OFF だけのプルダウンの列が残っていない");
-        var rules = controls.OfType<DataGridView>().First(g => g.Columns[0].HeaderText.StartsWith("プロセス名", StringComparison.Ordinal));
-        Assert.Equal(false, rules.Rows.Cast<DataGridViewRow>().First(r => Equals(r.Cells[0].Value, "mstsc.exe")).Cells[1].Value, "mstsc.exe は OFF");
-        Assert.Equal(true, rules.Rows.Cast<DataGridViewRow>().First(r => Equals(r.Cells[0].Value, "Code.exe")).Cells[1].Value, "Code.exe は ON");
-        // 画面の値を設定に戻す (Collect) ときも、スイッチと表の bool がそのまま設定になる
-        var collect = form.GetType().GetMethod("Collect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-        var collected = (Settings)collect.Invoke(form, null)!;
-        Assert.True(!collected.IsAppEnabled("mstsc.exe") && collected.IsAppEnabled("Code.exe"), "表の値がそのまま設定になる");
-        Assert.Equal(engine.Running.Clone().Normalize().ToJson(), collected.ToJson(), "何も変えなければ、開いたときの値 (動かしている設定) のまま (閉じるときに保存しない)");
-        var live = controls.OfType<UI.ToggleSwitch>().First(t => t.AccessibleName == "ライブ変換");
-        Assert.True(live.Checked, "既定の ON が画面に出ている");
-        live.Checked = false;
-        Assert.True(!((Settings)collect.Invoke(form, null)!).LiveConversion, "スイッチを OFF にしたら設定も OFF");
-    }
-
-    [Test]
-    public static void ToggleSwitch_TogglesByDefaultActionAndPaints()
-    {
-        using var toggle = new UI.ToggleSwitch { Font = new Font("Yu Gothic UI", 9.5F) };
-        var changed = 0;
-        toggle.CheckedChanged += (_, _) => changed++;
-        toggle.Checked = true;
-        toggle.Checked = true;
-        Assert.Equal(1, changed, "同じ値では CheckedChanged を出さない");
-        Assert.True((toggle.AccessibilityObject.State & AccessibleStates.Checked) != 0, "ナレーターに ON と伝わる");
-        toggle.AccessibilityObject.DoDefaultAction();
-        Assert.True(!toggle.Checked && changed == 2, "ナレーターの既定の操作で切り替わる");
-        Assert.True((toggle.AccessibilityObject.State & AccessibleStates.Checked) == 0, "ナレーターに OFF と伝わる");
-        var plain = toggle.Width;
-        Assert.True(plain > 40 && toggle.Height >= 20, $"トラック (40×20) と文字のぶんの大きさ: {toggle.Size}");
-        toggle.Text = "見出し";
-        Assert.True(toggle.Width > plain, "見出しのぶん広がる");
-        // 描ける (自己診断と --render-forms は設定画面ごと画像に描く)
-        using var bitmap = new Bitmap(toggle.Width, toggle.Height);
-        toggle.DrawToBitmap(bitmap, toggle.ClientRectangle);
-        Assert.True(UI.ToggleSwitch.AccentColor().A == 255, "アクセント色を読める (読めなければ既定の青)");
-    }
-
     private static IEnumerable<Control> Descendants(Control root)
     {
         foreach (Control child in root.Controls)
@@ -548,5 +507,36 @@ internal static class WindowsTests
         var off = UI.TrayApplicationContext.UpdateReadyMessage("1.2.3", autoUpdate: false);
         Assert.True(!off.Contains("サインイン"), "OFF はサインイン時に更新しない");
         Assert.True(off.Contains("「Meltype 1.2.3 に更新して再起動」"), "OFF はトレイのメニューの項目名で案内する");
+    }
+
+    [Test]
+    public static void ColorSwatch_IsDrawnForColorCandidates()
+    {
+        using var window = new CompositionWindow();
+        var view = new CompositionView("#3b82f6", [], -1, false, "Tab 予測の候補を選ぶ",
+            Predictions: ["rgb(59, 130, 246)", "hsl(217, 91%, 60%)"],
+            Colors: ["#3b82f6ff", "#3c83f6ff"]);
+        window.ShowView(view, new Point(-5000, -5000));
+        using var bmp = new Bitmap(window.Width, window.Height);
+        window.DrawToBitmap(bmp, new Rectangle(0, 0, window.Width, window.Height));
+        Assert.True(ContainsColor(bmp, 59, 130, 246), $"色見本 (59, 130, 246) が描画されている ({bmp.Width}x{bmp.Height})");
+
+        // Core から Colors が渡されていない候補には、文字が #3b82f6 でも色見本を描かない
+        var plainView = new CompositionView("#3b82f6", ["#3b82f6", "＃３ｂ８２ｆ６"], 0, true, "");
+        window.ShowView(plainView, new Point(-5000, -5000));
+        using var plainBmp = new Bitmap(window.Width, window.Height);
+        window.DrawToBitmap(plainBmp, new Rectangle(0, 0, window.Width, window.Height));
+        Assert.True(!ContainsColor(plainBmp, 59, 130, 246), "Colors が null なら色見本を描画しない");
+
+        static bool ContainsColor(Bitmap image, byte r, byte g, byte b)
+        {
+            for (var x = 0; x < image.Width; x++)
+                for (var y = 0; y < image.Height; y++)
+                {
+                    var p = image.GetPixel(x, y);
+                    if (p.R == r && p.G == g && p.B == b) return true;
+                }
+            return false;
+        }
     }
 }

@@ -72,7 +72,9 @@ final class MeltypeInputController: IMKInputController, ModeServiceTarget {
         if let app, Self.authenticationApps.contains(app) {
             // ユーザー名は通常自動で入るため、SecurityAgent ではユーザー名欄も含めて打鍵を通す。
             // 未確定入力の取消に必要な属性だけを送り、打鍵の内容や周辺文字列は Core に渡さない。
+            // 打鍵は、今の状態だけを受け取る出来事 (StateRequested) にする。
             event["field"] = ["traits": ["Password"]]
+            if keyEvent != nil { event["type"] = "StateRequested" }
         } else {
             if let client {
                 event["field"] = field(of: client, app: app)
@@ -103,7 +105,8 @@ final class MeltypeInputController: IMKInputController, ModeServiceTarget {
         if anchor.length > 0, !hasMarkedText, let selection = client.attributedSubstring(from: anchor)?.string { field["selection"] = selection }
         let start = max(0, anchor.location - Self.beforeLength)
         let requested = NSRange(location: start, length: anchor.location - start)
-        let before = client.attributedSubstring(from: requested)?.string
+        // 文書先頭には直前の文字がない。長さ 0 の範囲に nil を返す入力欄でも、先頭は空文字と分かる。
+        let before = anchor.location == 0 ? "" : client.attributedSubstring(from: requested)?.string
         if let before { field["before"] = before }
         noteBefore(unreadable: before == nil) {
             // 原因を調べるために、短い範囲なら読めるかも書く
@@ -139,19 +142,23 @@ final class MeltypeInputController: IMKInputController, ModeServiceTarget {
     }
 
     override func recognizedEvents(_ sender: Any!) -> Int {
-        Int(NSEvent.EventTypeMask.keyDown.rawValue)
+        // CapsLock は keyDown にならず、flagsChanged だけで届く
+        Int(NSEvent.EventTypeMask.keyDown.rawValue | NSEvent.EventTypeMask.flagsChanged.rawValue)
     }
 
     override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
-        guard let event, event.type == .keyDown, let client = sender as? IMKTextInput else { return false }
+        guard let event, event.type == .keyDown || event.type == .flagsChanged && Int(event.keyCode) == kVK_CapsLock,
+              let client = sender as? IMKTextInput else { return false }
         return send("KeyPressed", client: client, keyEvent: event)?.result.consumed ?? false
     }
 
     private func key(of event: NSEvent) -> [String: Any] {
         let flags = event.modifierFlags
+        // flagsChanged (CapsLock) の isARepeat・characters は例外になる。characters は KeyMapping.text が読まない
         var key: [String: Any] = ["vk": KeyMapping.virtualKey(for: event),
+                                  "physical": ["type": "Mac", "keyCode": Int(event.keyCode)],
                                   "shift": flags.contains(.shift), "ctrl": flags.contains(.control),
-                                  "alt": flags.contains(.option), "command": flags.contains(.command), "repeat": event.isARepeat]
+                                  "alt": flags.contains(.option), "command": flags.contains(.command), "capsLock": flags.contains(.capsLock), "repeat": event.type == .keyDown && event.isARepeat]
         // event.characters は「見た目の 1 文字」で、UTF-16 要素が複数のことがある
         // (補助面の文字・結合文字・ZWJ 絵文字・異体字セレクター)。1 スカラーならそのコードポイント、複数ならそのまま渡す
         let text = KeyMapping.text(for: event)
@@ -201,6 +208,10 @@ final class MeltypeInputController: IMKInputController, ModeServiceTarget {
         menu.addItem(.separator())
         let checkItem = menu.addItem(withTitle: contents.checkTitle, action: #selector(checkForUpdates(_:)), keyEquivalent: "")
         checkItem.target = self
+        let importItem = menu.addItem(withTitle: "macOSのユーザー辞書を取り込む…", action: #selector(importUserDictionary(_:)), keyEquivalent: "")
+        importItem.target = self
+        let settingsItem = menu.addItem(withTitle: "Meltype の設定…", action: #selector(openSettings(_:)), keyEquivalent: "")
+        settingsItem.target = self
         return menu
     }
 
@@ -252,6 +263,66 @@ final class MeltypeInputController: IMKInputController, ModeServiceTarget {
         return ModeIndicator.validCaret(rectangle) ? rectangle : nil
     }
 
+    @objc private func importUserDictionary(_ sender: Any?) {
+        commitComposition(client())
+        // 入力メニューの処理を抜けてから、操作できる画面として表示する。
+        DispatchQueue.main.async {
+            do {
+                try ImportDialogPresentation.run {
+                    Self.importUserDictionaryFile()
+                }
+            } catch {
+                NSLog("Meltype: %@", error.localizedDescription)
+            }
+        }
+    }
+
+    private static func importUserDictionaryFile() {
+        let panel = NSOpenPanel()
+        // 取り込めるのは、macOS の「ユーザ辞書」から書き出した plist だけ。
+        // ~/Library/KeyboardServices の TextReplacements.db は Apple 内部の形式なので読まない。
+        panel.message = MacUserDictionary.exportGuide
+        panel.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+        panel.allowedContentTypes = [.propertyList]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let source = panel.url,
+              let directory = NativeCore.shared.dataDirectory else { return }
+        let alert = NSAlert()
+        do {
+            let result = try MacUserDictionary.importFile(source, directory: directory)
+            alert.messageText = "ユーザー辞書に\(result.added)語を追加しました"
+            alert.informativeText = "無効な項目・登録済みの項目を\(result.skipped)語飛ばしました。"
+            NotificationCenter.default.post(name: Notification.Name("MeltypeUserDictionaryChanged"), object: nil)
+        } catch {
+            alert.messageText = "ユーザー辞書を取り込めませんでした"
+            alert.informativeText = error.localizedDescription + "\n\n" + MacUserDictionary.exportGuide
+        }
+        alert.runModal()
+    }
+
+    @objc private func openReport(_ sender: Any?) {
+        guard let url = NativeCore.shared.reportUrl else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    /// 設定アプリ (Meltype Settings.app)。install.sh は ~/Applications に、Homebrew は /Applications に入れるので、場所ではなく bundle ID で探す。
+    @objc private func openSettings(_ sender: Any?) {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "io.github.yksr-melt.Meltype.Settings") else {
+            let alert = NSAlert()
+            alert.messageText = "Meltype の設定アプリが見つかりません"
+            alert.informativeText = "Meltype をインストールし直してください (Meltype Settings.app が ~/Applications に入ります)。"
+            alert.runModal()
+            return
+        }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    @objc private func openDataFolder(_ sender: Any?) {
+        guard let directory = NativeCore.shared.dataDirectory else { return }
+        NSWorkspace.shared.open(URL(fileURLWithPath: directory, isDirectory: true))
+    }
+
     // ---- 指示を入力欄に反映する ----
 
     private func apply(_ result: SessionResult, to client: IMKTextInput) {
@@ -289,7 +360,8 @@ final class MeltypeInputController: IMKInputController, ModeServiceTarget {
         } else {
             addMark(kTSMHiliteRawText, to: text, range: NSRange(location: 0, length: length))
         }
-        client.setMarkedText(NSAttributedString(attributedString: text), selectionRange: NSRange(location: length, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
+        let caret = max(0, length - view.caretBack)
+        client.setMarkedText(NSAttributedString(attributedString: text), selectionRange: NSRange(location: caret, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
         hasMarkedText = length > 0
         showCompositionPanel(view, markedText: view.text as NSString, client: client)
     }
