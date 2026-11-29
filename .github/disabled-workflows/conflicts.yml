@@ -1,4 +1,4 @@
-# コンフリクトのお知らせ (.github/bot/conflicts.mjs)。
+# コンフリクトのお知らせ (bots/github/conflicts.mjs)。
 #   いまのコンフリクト: main とコンフリクトしている Pull Request に、ラベルとコメントを付ける (解消したら外す)
 #   マージ後の予告:     「この Pull Request をマージすると、どの Pull Request がコンフリクトするか」をコメントする
 # main に push されたときと 1 時間ごとに、開いている Pull Request を全部調べる (Pull Request のイベントでは動かさない)。
@@ -50,6 +50,6 @@ jobs:
           git config user.name meltype-bot
           git config user.email meltype-bot@users.noreply.github.com
       - name: 開いている Pull Request を全部調べる
-        run: node .github/bot/conflicts.mjs
+        run: node bots/github/conflicts.mjs
         env:
           GITHUB_TOKEN: ${{ steps.app.outputs.token || github.token }}
