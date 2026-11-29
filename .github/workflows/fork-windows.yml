@@ -53,7 +53,7 @@ jobs:
 
       - name: Test package scan failure handling
         shell: powershell
-        run: .\tools\Test-WindowsPackageScan.ps1
+        run: .\packaging\Test-WindowsPackageScan.ps1
 
       # Microsoft IME (日本語) や英語のスペルチェッカーが無い環境では、それらを使うテストは飛ばされる。
       - name: Test
@@ -62,7 +62,7 @@ jobs:
       # インストーラーの変更は同じ VM で検証する。
       - name: Test setup IME registration launcher
         shell: powershell
-        run: .\tools\Test-SetupIme.ps1
+        run: .\packaging\Test-SetupIme.ps1
       - name: Compile installer script
         run: |
           $iscc = .\packaging\Find-InnoSetup.ps1
@@ -235,7 +235,7 @@ jobs:
           if ($packages.Count -ne 2) { throw 'Expected regular and portable Meltype zip files but found ' + $packages.Count }
           $setups = @(Get-ChildItem -LiteralPath dist -Filter 'Meltype-*-setup.exe' -File)
           if ($setups.Count -ne 1) { throw 'Expected one Meltype-*-setup.exe file but found ' + $setups.Count }
-          .\tools\Scan-WindowsPackage.ps1 -Path @('.\dist\Meltype', '.\dist\Meltype-portable', $packages[0].FullName, $packages[1].FullName, $setups[0].FullName)
+          .\packaging\Scan-WindowsPackage.ps1 -Path @('.\dist\Meltype', '.\dist\Meltype-portable', $packages[0].FullName, $packages[1].FullName, $setups[0].FullName)
       - name: Upload Windows packages
         env:
           GH_TOKEN: ${{ github.token }}
@@ -346,9 +346,9 @@ jobs:
           MELTYPE_DATA_DIR="$temporary" mac/build/Meltype.app/Contents/MacOS/Meltype --check-inputs mac/Resources/InputChecks.tsv
       - name: NativeAOT and Swift boundary tests
         run: |
-          python3 tools/test-native-boundaries.py mac/build/Meltype.app/Contents/Frameworks/libMeltypeNative.dylib
-          python3 tools/test-mac-boundaries.py mac/build/Meltype.app/Contents/Frameworks/libMeltypeNative.dylib
-          python3 tools/test-mac-events.py mac/build/Meltype.app/Contents/Frameworks/libMeltypeNative.dylib
+          python3 src/Meltype.Core.CApi/tests/test-native-boundaries.py mac/build/Meltype.app/Contents/Frameworks/libMeltypeNative.dylib
+          python3 mac/Tests/test-mac-boundaries.py mac/build/Meltype.app/Contents/Frameworks/libMeltypeNative.dylib
+          python3 mac/Tests/test-mac-events.py mac/build/Meltype.app/Contents/Frameworks/libMeltypeNative.dylib
       - name: Notarize
         if: env.MELTYPE_MAC_IDENTITY != ''
         env:
