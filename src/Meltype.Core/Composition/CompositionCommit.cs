@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 aster-void
-// Copyright (C) 2026 yksr-melt
+// Copyright (C) 2026 Meltype Contributors
 
 using Meltype.Detection;
 using Meltype.Libraries.Chars;
@@ -109,7 +108,8 @@ internal static class CompositionCommit
             env.Learning.LearnLanguage(CompositionText.Read(input.Text, env), CompositionText.Segments(CompositionText.Read(CompositionText.Automatic(input.Text), env), env), CompositionText.LearningContext(env));
             LearnKanaForm(input, env);
         }
-        if (clauses is null || clauses.All(CompositionLearning.Learnable))
+        // 変換していない入力の読みは、英語の区間もかなに読んだもの (hello → へっぉ) なので、英語の区間があれば覚えない
+        if (clauses is null ? !HasEnglishSegment(input.Text, env) : clauses.All(CompositionLearning.Learnable))
             RememberPhrase(state, input, env, clauses is not null ? string.Concat(clauses.Select(c => c.IsEnglish ? "" : c.Reading)) : CompositionText.AllKana(CompositionText.Read(input.Text, env), env, final: true), NotationRules.Write(text, env.Settings.Punctuation), english);
         CommitText(state, env, text + ComposedText.English(suffix), english, CompositionText.Raw(CompositionText.Read(input.Text, env)), chosen, preserveText, string.Join("、", rules));
     }
@@ -346,6 +346,9 @@ internal static class CompositionCommit
         if (env.Settings.CursorIntoBrackets && text.Length == 2 && BracketPairs.Contains(text.Text))
             CompositionOutput.MoveCaretBackward(state.Out, 1);
     }
+
+    private static bool HasEnglishSegment(CompositionTextState text, CompositionEnv env) =>
+        text.Mode == DisplayMode.Auto && CompositionText.Segments(CompositionText.Read(text, env), env).Any(s => s.IsEnglish);
 
     /// <summary>変換ボックスの最後が英語の区間か (Space を空白として扱うか)。「なん」+ 英字 (何m) は変換する。</summary>
     internal static bool EndsWithEnglish(CompositionTextState text, CompositionEnv env) =>

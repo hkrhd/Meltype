@@ -2,7 +2,8 @@
 #   csharp         … フォーマット: すべての .cs を dotnet format whitespace で調べ、違反があれば失敗
 #                    静的解析: Roslyn の解析 (AnalysisLevel=latest-recommended) の警告が 1 件でもあれば失敗。重要度は .editorconfig で変える。
 #                    SDK (10.0.x) が上がって新しいルールが増えると、main でも失敗する。
-#   license-header … Pull Request で足したソースファイルの先頭に、ライセンス・著作権の表記があるか (bots/github/license-header.mjs)
+#   typescript     … 開発用のスクリプトとテスト (tsconfig.json の include) の型検査と、GitHub の bot (bots/github) のテスト
+#   license-header … Pull Request で足したソースファイルの先頭に、ライセンス・著作権の表記があるか (bots/github/license-header.ts)
 name: lint
 
 on:
@@ -25,7 +26,6 @@ defaults:
 
 jobs:
   csharp:
-    # Linux では、Windows 版のプロジェクトのターゲティングパックを取れない (nuget.config がパッケージのソースを空にしている)
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -39,9 +39,28 @@ jobs:
         run: dotnet format whitespace --folder --verify-no-changes
       - name: 静的解析
         run: dotnet build Meltype.sln -c Release -p:AnalysisLevel=latest-recommended -p:TreatWarningsAsErrors=true
-      # NativeAOT で動かないコード (reflection など) を、trim・AOT のアナライザーで失敗にする。アナライザーは nuget.org から取る
+      # NativeAOT で動かないコード (reflection など) を、trim・AOT のアナライザーで失敗にする
       - name: NativeAOT
-        run: dotnet build src/Meltype.Core.CApi -c Release -p:IsAotCompatible=true -p:TreatWarningsAsErrors=true -p:RestoreSources=https://api.nuget.org/v3/index.json
+        run: |
+          dotnet build src/Meltype.Core.CApi -c Release -p:IsAotCompatible=true -p:TreatWarningsAsErrors=true
+          dotnet build src/Meltype.Settings -c Release -p:IsAotCompatible=true -p:TreatWarningsAsErrors=true
+
+  typescript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 版は package.json の packageManager に合わせる
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc
+      - run: node --test bots/github/*.test.ts
 
   license-header:
     if: github.event_name == 'pull_request'
@@ -54,6 +73,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: node bots/github/license-header.mjs
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile --prod --filter ./bots/github
+      - run: node bots/github/license-header.ts
         env:
           GITHUB_TOKEN: ${{ github.token }}

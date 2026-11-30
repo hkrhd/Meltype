@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Yukishiro
+// Copyright (C) 2026 Meltype Contributors
 
 using Meltype.Composition;
 using Meltype.Composition.Utility;
@@ -2195,6 +2195,134 @@ internal static partial class CompositionTests
     }
 
     [Test]
+    public static void Issue2219_DirectModeConvertsFromTheFirstKey()
+    {
+        foreach (var (keys, expected) in new[]
+        {
+            ("temotonopurojekuto", "てもとのぷろじぇくと"),
+            ("makuro-rinn", "まくろーりん"),
+            ("memorigatarinai", "めもりがたりない"),
+        })
+        {
+            var k = new Keyboard(direct: true, directAutoDetect: true);
+            k.Type(keys);
+            Assert.True(!k.Direct, $"{keys}: 日本語に切り替わる");
+            Assert.Equal("", k.Host.Document, $"{keys}: 先に送った英字が入力欄に残らない");
+            k.Type(" \n");
+            Assert.Equal(expected, k.Host.Document, keys);
+        }
+
+        // 最初に報告された綴りでも、末尾とは独立に「てもと」まで変換欄に入る。
+        var reported = new Keyboard(direct: true, directAutoDetect: true);
+        reported.Type("temotonopuroject");
+        Assert.Equal("", reported.Host.Document);
+        Assert.True(reported.Showing?.StartsWith("てもと", StringComparison.Ordinal) == true, reported.Showing ?? "");
+    }
+
+    [Test]
+    public static void Issue2219_DirectModeKeepsEnglishWordsWhileTyping()
+    {
+        foreach (var word in new[]
+        {
+            "template", "memorial", "memories", "matches", "baggage", "bachelor", "authority", "bedding", "biggest", "bending",
+            "home-made", "data-driven", "use-case", "meta-analysis", "name-based", "time-zone",
+            "bare-bones", "bare-bone", "bare-metal", "bare-minimum", "meme-based", "meme-themed",
+            "bare-bones?", "bare-bones!", "pure-data", "pure-demo@example.com", "bare-no@example.com", "pure-demo_config",
+            "domesticates", "forbearance", "prohibitions",
+        })
+        {
+            var k = new Keyboard(direct: true, directAutoDetect: true);
+            for (var i = 0; i < word.Length; i++)
+            {
+                k.Type(word[i].ToString());
+                Assert.True(k.Direct, $"{word[..(i + 1)]}: 英数のまま");
+                Assert.Equal(word[..(i + 1)], k.Host.Document, "打った文字はすぐ入力欄に届く");
+            }
+
+            k.Type("\n");
+            Assert.Equal($"{word}\n", k.Host.Document, "英単語の後の Enter は改行する");
+            k.Type("konnnichiha\n");
+            Assert.Equal($"{word}\nこんにちは", k.Host.Document);
+        }
+    }
+
+    [Test]
+    public static void Issue2219_DirectModeKeepsEnglishAfterAPause()
+    {
+        foreach (var (prefix, suffix) in new[] { ("acc", "ommodate"), ("mem", "orandum") })
+        {
+            var k = new Keyboard(direct: true, directAutoDetect: true);
+            k.Type(prefix);
+            k.Wait(950);
+            k.Type(suffix + "\n");
+            Assert.True(k.Direct, prefix + suffix);
+            Assert.Equal(prefix + suffix + "\n", k.Host.Document);
+        }
+    }
+
+    [Test]
+    public static void Issue2219_DirectModeAllowsExplicitSwitchAfterEnglishVerdict()
+    {
+        var k = new Keyboard(direct: true, directAutoDetect: true);
+        k.Type("temo");
+        k.Press(ToggleShortcut.Hankaku);
+        Assert.True(!k.Direct, "半角/全角 で日本語になる");
+        Assert.Equal("temo", k.Host.Document, "すでに入力した英字はそのまま");
+    }
+
+    [Test]
+    public static void Issue2219_DirectModeDetectsJapaneseAfterPunctuation()
+    {
+        foreach (var prefix in new[] { "home-", "data,", "home.", "off-" })
+        {
+            var k = new Keyboard(direct: true, directAutoDetect: true);
+            k.Type(prefix);
+            Assert.Equal(prefix, k.Host.Document);
+            Assert.True(k.Direct, prefix);
+            k.Type("konnnichiha\n");
+            Assert.Equal(prefix + "こんにちは", k.Host.Document);
+        }
+    }
+
+    [Test]
+    public static void Issue2219_DirectModeKeepsJapaneseDictionaryMatches()
+    {
+        foreach (var (keys, expected) in new[]
+        {
+            ("inu", "いぬ"),
+            ("inuga", "いぬが"),
+            ("inuwo", "いぬを"),
+            ("inuwokau", "いぬをかう"),
+        })
+        {
+            var k = new Keyboard(direct: true, directAutoDetect: true);
+            k.Type(keys + "\n");
+            Assert.Equal(expected, k.Host.Document, keys);
+        }
+    }
+
+    [Test]
+    public static void DirectMode_LongVowelAfterAnEnglishWordCanStillBeJapanese()
+    {
+        foreach (var (keys, expected) in new[]
+        {
+            ("tore-", "とれー"),
+            ("tore-ninngu", "とれーにんぐ"),
+            ("tore-na-", "とれーなー"),
+            ("tore-do", "とれーど"),
+            ("tore-sa-", "とれーさー"),
+            ("tore-ra-", "とれーらー"),
+            // ぐらにゅらー と読めるが、今まで変換に入っていた にゅ まで英字に残さない。
+            ("guranyura-", "guraにゅらー"),
+        })
+        {
+            var k = new Keyboard(direct: true, directAutoDetect: true);
+            k.Type(keys + "\n");
+            Assert.Equal(expected, k.Host.Document, keys);
+        }
+    }
+
+    [Test]
     public static void DirectMode_LongVowelDashSwitchesToJapanese()
     {
         // 英数状態で ro-maji と打つと、- の時点で英語として出してしまっていた (ローマ字 が打てない)。
@@ -3804,6 +3932,23 @@ internal static partial class CompositionTests
         continued.Settings.ContinueAfterConversion = true;
         continued.Type("sushiww desu \n");
         Assert.Equal("すしwwです", continued.Host.Document, "変換の後も続けて打つ");
+    }
+
+    [Test]
+    public static void Settled_EndingWithPendingConsonant_BackspaceKeepsTheShownSound()
+    {
+        // Space で変換に進んだ範囲が入力途中の子音で終わる (kan の n) と、続けて打った , と読んだ ん は範囲の中の n から始まる。
+        // その , を BackSpace で消すと、範囲の後ろの単位の位置を範囲の終わりから数えて、打った要素の外を読んでいた
+        foreach (var next in new[] { ",", "ka" })
+        {
+            var k = new Keyboard();
+            k.Type("kan ");
+            k.Press(VirtualKeys.Escape);
+            k.Type(next + "\b");
+            Assert.Equal("かん", k.Showing, next);
+            k.Type("a\n");
+            Assert.Equal("かんあ", k.Host.Document, next);
+        }
     }
 
     [Test]
@@ -6341,6 +6486,53 @@ internal static partial class CompositionTests
         var k = new Keyboard();
         k.Type("hello world\n");
         Assert.Equal("hello |world", string.Join("|", k.Host.Output));
+    }
+
+    [Test]
+    public static void Predictions_DoNotConvertTheRomajiOfAnEnglishTail()
+    {
+        // 予測の続きは見えている文節の並びの最後の文節から探す。英字で見せている goo を ごお と読んだ読み全体は変換エンジンに頼まない
+        var converter = new RequestRecorder();
+        var k = new Keyboard(live: true, converter: converter, predictor: new Predictor(new PhraseHistory(null), null, null));
+        k.Type("kyouhagoo");
+        Assert.Equal("きょうはgoo", k.Showing);
+        Assert.True(!converter.Requests.Any(r => r.Contains("ごお", StringComparison.Ordinal)), string.Join(",", converter.Requests));
+    }
+
+    private sealed class RequestRecorder : TestConverter
+    {
+        public List<string> Requests { get; } = [];
+
+        public override string? Convert(string hiragana, string? before)
+        {
+            lock (Requests) Requests.Add(hiragana);
+            return null;
+        }
+    }
+
+    [Test]
+    public static void Space_OnEnglishEnding_CorrectsThePreviousCommitLikeEnter()
+    {
+        // 英語で終わる入力を Space で確定したときも、Enter と同じ確定の決まりを通す: 英語で確定した make を、後ろの日本語に合わせて まけ に確定し直す
+        foreach (var commit in new[] { "\n", " " })
+        {
+            var k = new Keyboard(converter: new KyouhaConverter());
+            k.Type("make kyouhahello" + commit);
+            Assert.Equal("まけきょうはhello" + commit.Trim('\n'), k.Host.Document, commit);
+        }
+    }
+
+    [Test]
+    public static void Predictions_DoNotRememberTheKanaOfAnEnglishSegment()
+    {
+        // 変換していない入力の読みは英語の区間もかなに読む (hello → へっぉ) ので、英語の区間がある入力は予測のために覚えない
+        var phrases = new PhraseHistory(null);
+        var k = new Keyboard(live: true, converter: new KyouhaConverter(), predictor: new Predictor(phrases, null, null));
+        k.Type("kyouhahello\n");
+        Assert.Equal("今日はhello", k.Host.Document);
+        Assert.True(!phrases.StartingWith("きょうは").Any(), string.Join(",", phrases.StartingWith("きょうは")));
+        k.Type("kyouha\n");
+        Assert.True(phrases.StartingWith("きょう").Contains("今日は"), "日本語だけの入力は覚える");
     }
 
     [Test]

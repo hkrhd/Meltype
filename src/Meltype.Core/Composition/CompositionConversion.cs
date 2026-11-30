@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Yukishiro
-// Copyright (C) 2026 aster-void
-// Copyright (C) 2026 yksr-melt
+// Copyright (C) 2026 Meltype Contributors
 
 using System.Collections.Immutable;
 using System.Globalization;
@@ -1146,7 +1144,7 @@ internal static class CompositionConversion
     /// 1 キーの表示・確定の文字・予測が同じ読みを何度も頼むので控える。Mozc・Zenzai は最後に頼まれた 1 件だけを処理する (LatestRequestWorker) ので、
     /// 控えずに頼み直すと、変換エンジンへの要求が増えて答えの届く順が変わる。
     /// </summary>
-    internal static List<TypingClause.Converted> LiveClauses(CompositionInput input, CompositionEnv env, string kana, bool afterEnglish, string before)
+    private static List<TypingClause.Converted> LiveClauses(CompositionInput input, CompositionEnv env, string kana, bool afterEnglish, string before)
     {
         var key = LiveKey(input, env, kana, afterEnglish, before);
         if (env.LiveCache.TryGetValue(key, out var cached)) return cached;

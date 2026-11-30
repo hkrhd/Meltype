@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 yksr-melt
+// Copyright (C) 2026 Meltype Contributors
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decision, excessPulls, githubApi, Labels, runPolicy, WaitMs, type Comment, type IssueEvent, type Item, type User } from './policy.ts';
@@ -302,7 +302,7 @@ for (const kind of ['reviewComments', 'reviews'] as const) {
   test(`${kind}: 投稿者のレビュー内の返信でも自動クローズを止める`, async () => {
     const pr = pull(1); pr.labels = [{ name: Labels.rule }];
     const f = fixture([pr]); await f.run();
-    f[kind].get(1).push({ user: user('alice'), body: '修正しました',
+    f[kind].get(1).push({ id: 1000, user: user('alice'), body: '修正しました',
       created_at: new Date(start + 1000).toISOString(), submitted_at: new Date(start + 1000).toISOString() });
     await f.run(start + WaitMs);
     assert.equal(f.records.get(1).state, 'open');

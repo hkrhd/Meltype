@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 aster-void
+// Copyright (C) 2026 Meltype Contributors
 
 using Meltype.Detection;
 using System.Text;
@@ -75,19 +75,29 @@ internal static class TypedMarks
         // 前も記号なら、その記号の表示 (句点か半角か) で決める。
         if (IsMark(previous)) return EndsWithJapaneseLetter(Text(RoleOf(state, env, i - 1), previous.Raw));
         // 英語の区間は英字で見えるので、かなの最後 (ぇ) ではなく英字の最後で判定する。
-        return !EndsWithEnglishSegment(state, env, i) && EndsWithJapaneseLetter(previous.Kana);
+        if (!EndsWithEnglishSegment(state, env, i)) return EndsWithJapaneseLetter(previous.Kana);
+        // 英語の直前の文節が日本語で終わるなら句点にする (これはPython。)。英語の前に空白がある (これは Python.) か、
+        // 英語だけの入力なら半角のまま。
+        var segments = SegmentsBefore(state, env, i);
+        return segments.Count >= 2 && EndsWithJapaneseLetter(segments[^2].Kana);
     }
 
     /// <summary>i 番目の単位より前が、英語の区間で終わるか。</summary>
     private static bool EndsWithEnglishSegment(TextReading state, TextEnv env, int i)
+    {
+        var segments = SegmentsBefore(state, env, i);
+        return segments.Count > 0 && segments[^1].IsEnglish;
+    }
+
+    /// <summary>i 番目の単位より前の区間の並び。</summary>
+    private static IReadOnlyList<CompositionSegment> SegmentsBefore(TextReading state, TextEnv env, int i)
     {
         var prefix = state.Clone(state.State);
         prefix.Units.RemoveRange(i, prefix.Units.Count - i);
         prefix.Pending.Clear();
         prefix.SettledUnits = Math.Min(prefix.SettledUnits, prefix.Units.Count);
         prefix.KeptUnits = Math.Min(prefix.KeptUnits, prefix.Units.Count);
-        var segments = CompositionText.Segments(prefix, env);
-        return segments.Count > 0 && segments[^1].IsEnglish;
+        return CompositionText.Segments(prefix, env);
     }
 
     private static bool EndsWithJapaneseLetter(string text)
