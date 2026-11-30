@@ -18,9 +18,6 @@ internal enum MarkRole
     /// <summary>英数字の名前の中の . (tetr.io)。</summary>
     Name,
 
-    /// <summary>英語を囲む記号と一緒に半角にする (<see cref="CompositionText"/> の HalfWidthOpeners)。</summary>
-    Enclosed,
-
     /// <summary>句読点。</summary>
     Punctuation,
 }
@@ -31,12 +28,12 @@ internal enum MarkRole
 /// </summary>
 internal static class TypedMarks
 {
-    /// <summary>読みを決めた単位の並び。halfWidth の単位は、打った半角のままにする。</summary>
+    /// <summary>読みを決めた単位の並び。halfWidth の単位 (語の頭の - /) は、打った半角のままにする。</summary>
     public static IReadOnlyList<CompositionUnit> Read(TextReading state, TextEnv env, IReadOnlySet<int>? halfWidth = null)
     {
         var units = state.Units;
         if (halfWidth is null && !units.Any(IsMark)) return units;
-        return [.. units.Select((unit, i) => IsMark(unit) ? unit with { Kana = Text(RoleOf(state, env, i, halfWidth), unit.Raw) }
+        return [.. units.Select((unit, i) => IsMark(unit) ? unit with { Kana = Text(RoleOf(state, env, i), unit.Raw) }
             : halfWidth?.Contains(i) == true ? unit with { Kana = unit.Raw } : unit)];
     }
 
@@ -44,17 +41,16 @@ internal static class TypedMarks
 
     private static string Text(MarkRole role, string raw) => role switch
     {
-        MarkRole.Number or MarkRole.Name or MarkRole.Enclosed => raw,
+        MarkRole.Number or MarkRole.Name => raw,
         MarkRole.Ellipsis => ".",
         // 読みでは設定によらず 、 。 (設定の句読点は文字列にするときに当てる)
         MarkRole.Punctuation => raw == "," ? "、" : "。",
         _ => throw new InvalidOperationException($"不明な MarkRole: {role}"),
     };
 
-    private static MarkRole RoleOf(TextReading state, TextEnv env, int i, IReadOnlySet<int>? halfWidth)
+    private static MarkRole RoleOf(TextReading state, TextEnv env, int i)
     {
         var units = state.Units;
-        if (halfWidth?.Contains(i) == true) return MarkRole.Enclosed;
         var next = NextChar(state, i);
         if (i > 0 && units[i - 1].Raw is [var previous] && char.IsAsciiDigit(previous))
         {
@@ -66,18 +62,18 @@ internal static class TypedMarks
         {
             if (next is { } c && char.IsAsciiLetterOrDigit(c) && JoinsName(units, i, env)) return MarkRole.Name;
             // ピリオドは、直前の表示が日本語の文字で終わるときだけ句点にする (英単語の後の . は半角のまま)。
-            return ShowsJapaneseBefore(state, env, i, halfWidth) ? MarkRole.Punctuation : MarkRole.Number;
+            return ShowsJapaneseBefore(state, env, i) ? MarkRole.Punctuation : MarkRole.Number;
         }
         return MarkRole.Punctuation;
     }
 
     /// <summary>i 番目の単位より前の表示が、日本語の文字で終わるか。英語の区間は英字で見せるので、区間で判定する。</summary>
-    private static bool ShowsJapaneseBefore(TextReading state, TextEnv env, int i, IReadOnlySet<int>? halfWidth)
+    private static bool ShowsJapaneseBefore(TextReading state, TextEnv env, int i)
     {
         if (i == 0) return env.Context().PrecedingReadable && EndsWithJapaneseLetter(env.Context().PrecedingText ?? "");
         var previous = state.Units[i - 1];
         // 前も記号なら、その記号の表示 (句点か半角か) で決める。
-        if (IsMark(previous)) return EndsWithJapaneseLetter(Text(RoleOf(state, env, i - 1, halfWidth), previous.Raw));
+        if (IsMark(previous)) return EndsWithJapaneseLetter(Text(RoleOf(state, env, i - 1), previous.Raw));
         // 英語の区間は英字で見えるので、かなの最後 (ぇ) ではなく英字の最後で判定する。
         return !EndsWithEnglishSegment(state, env, i) && EndsWithJapaneseLetter(previous.Kana);
     }
@@ -93,11 +89,6 @@ internal static class TypedMarks
         var segments = CompositionText.Segments(prefix, env);
         return segments.Count > 0 && segments[^1].IsEnglish;
     }
-
-    /// <summary>i 番目の単位より前の表示の最後の文字 (i が先頭なら、入力欄のキャレットの前の文字)。</summary>
-    private static string PreviousShown(TextReading state, TextEnv env, int i, IReadOnlySet<int>? halfWidth) => i == 0
-        ? env.Context().PrecedingText ?? ""
-        : IsMark(state.Units[i - 1]) ? Text(RoleOf(state, env, i - 1, halfWidth), state.Units[i - 1].Raw) : state.Units[i - 1].Kana;
 
     private static bool EndsWithJapaneseLetter(string text)
     {

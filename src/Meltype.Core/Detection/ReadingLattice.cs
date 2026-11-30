@@ -684,8 +684,10 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
                 if (!IsContraction(learning, span)) continue;
                 cost = KnownEnglishCost;
             }
-            else if (words.IsWordCasing(span) && (words.IsLatticeEnglishWord(learning, span.ToLowerInvariant()) ||
-                     span.Any(char.IsAsciiLetterUpper) && words.IsDictionaryWord(span.ToLowerInvariant())) && (span.Length > 1 || Standalone(text, start, end, afterEnglish)) &&
+            else if ((words.IsWordCasing(span) && (words.IsLatticeEnglishWord(learning, span.ToLowerInvariant()) ||
+                      span.Any(char.IsAsciiLetterUpper) && words.IsDictionaryWord(span.ToLowerInvariant())) ||
+                      learning.Get(span.ToLowerInvariant()) is null && WordJudge.IsBrandSpelling(span)) &&
+                     (span.Length > 1 || Standalone(text, start, end, afterEnglish)) &&
                      !words.IsLowercaseJapaneseProperNoun(learning, span))
             {
                 // 区切りの - のすぐ後ろ (-r・--force の r) は、ローマ字の途中ではないので ShortEnglishCost を足さない。
