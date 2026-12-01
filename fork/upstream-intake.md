@@ -7,6 +7,7 @@ upstream の更新はユーザーのホスト（sys）が2時間おきに確認�
 1. `jj git fetch --remote upstream --remote origin` で取得します。未取り込みは `jj log -r 'fork_by_hkrhd@origin..main@upstream'`。
 2. **マージ**: `jj new fork_by_hkrhd main@upstream` で2親のマージコミットを作り、競合を解きます。squash で履歴を圧縮しません。
    - フォークの実装は upstream の新しい構造に移します（前回は `MeltypeSession` の処理を `ImeSession` へ移しました）。フォークのテストは期待値を変えずに upstream の新しい API・namespace へ呼び出しを合わせます。
+   - upstream がテストの期待値を変えていて、フォークの期待値との違いが英字の大文字小文字だけなら、フォークの期待値を優先して確認せずに競合を解きます。それ以外のテストの変更はユーザーに確認します。
    - 要件が矛盾すればフォークを優先します。upstream で増えた Actions は `.github/disabled-workflows/` へ移します。upstream の `README.md`・`AGENTS.md` はフォークの内容で上書きし、`docs/` は削除したままにします。
    - 競合を解く間は Core のテスト（`dotnet run --project src/Meltype.Core.Tests -c Release`）で確かめます。
 3. **upstream 単体の検証**: `tests/fork/upstream-check.sh` で、`main@upstream` に作業コピーのフォークの Core テスト（`tests/fork/Core/ForkApi/` を除く）を載せて実行し、テストごとの合否を記録します。コンパイルできないテストはフォークにしかない API を使っているので `ForkApi/` へ移します（期待値は変えません）。
