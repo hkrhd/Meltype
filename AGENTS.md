@@ -1,11 +1,12 @@
 # このフォークの開発
 
-- 独自変更とデフォルトブランチは `fork_by_hkrhd`。upstream は `main@upstream` を直接使う。
-- フォークの文書は `fork/` に置き、コードを読めば分かることは書かない。README.md は説明・主な変更・ライセンスだけ。upstream の `docs/` は復活させない。
+- 独自変更とデフォルトブランチは `fork_by_hkrhd`。
+- フォークの文書は `fork/` に置き、コードを読めば分かることは書かない。README.md は説明・主な変更・ライセンスだけ。
+- upstream の `docs/` は競合回避で残すが、仕様が違うので読まない・直さない（`.claude/`・`opencode.json`・`.ignore` で除外）。
 - 作業に応じて読む: 要望・修正・検証は [fork/development.md](fork/development.md)、配布・Actions は [fork/release.md](fork/release.md)、upstream の取り込みは [fork/upstream-intake.md](fork/upstream-intake.md)。
 - **Linux で `tests/fork/local-check.sh` の一式に合格してから `fork_by_hkrhd` を push する**（文書だけなら不要）。Actions は配布のときだけ回す。
 - 組み込み辞書への追加は `dictionaries/fork/` の同名ファイルに置き、upstream の `dictionaries/*.txt` は変えない。Zenzai の重みは upstream に任せる。
-- 追加テストは `tests/fork/`・`mac/Tests/ForkMacTests/` に置き、ユーザーが求める振る舞い・E2E を検証する。辞書個別対応は最終手段（記号は可）。
+- 追加テストは `tests/fork/`・`mac/Tests/ForkMacTests/` に置く。辞書個別対応は最終手段（記号は可）。
 
 ## ユーザーへの確認
 
