@@ -8,6 +8,7 @@ using Meltype.Engine;
 using Meltype.Input;
 using Meltype.Learning;
 using Meltype.Notation;
+using Meltype.Rewriting;
 using System.Collections.Immutable;
 
 namespace Meltype.Composition;
@@ -35,6 +36,13 @@ internal record TextEnv(CompositionDetector Detector, Config.Settings Settings, 
         if (History?.Get(stem) == stem) return null;
         return Detector.ProperNouns.AutoCanonical(raw);
     }
+
+    /// <summary>書き換えの規則に渡す文脈。</summary>
+    internal RewriteContext Rewriting => new(ProperNoun);
+
+    /// <summary>区間の並びを書き換えるときの文脈。固有名詞の表記は、前後の区間も見て決める (ファイル名・識別子の一部は直さない)。</summary>
+    internal RewriteContext RewritingFor(IReadOnlyList<CompositionSegment> segments) =>
+        Rewriting with { Sequence = (_, i) => CodeString ? null : Detector.CanonicalEnglish(segments, i) };
 }
 
 /// <summary>

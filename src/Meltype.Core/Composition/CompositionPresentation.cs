@@ -6,6 +6,7 @@ using Meltype.Dictionary;
 using Meltype.Learning;
 using Meltype.Libraries.Chars;
 using Meltype.Notation;
+using Meltype.Rewriting;
 
 namespace Meltype.Composition;
 
@@ -73,20 +74,21 @@ internal static class CompositionPresentation
         // 区切り線 (---) は、変換しても候補によらず打った半角のまま見せる (issue: 連続ハイフン)。
         var horizontal = CompositionText.IsHorizontalRule(CompositionText.Read(input.Text, env));
         var rawHorizontal = CompositionText.Raw(CompositionText.Read(input.Text, env));
+        var contextHint = JoinHints(env.Settings.KeigoMode ? "リアルタイム敬語変換 ON" : null, zenzai ? "Zenzai" : null);
         var clauses = horizontal ? [ComposedText.English(rawHorizontal)] : conversion.ChosenClauses.Select(c => Composed([c])).ToList();
         return new ComposedView(
             ComposedText.Concat(clauses),
             [.. selected.Candidates.Select(c => Candidate(selected.Clause, c))],
             selected.Index,
             true,
-            (zenzai ? "Zenzai · " : "") + "←→ 文節　Space/↓ 候補　1〜9 選択　Shift+←→ 区切り　Enter 確定　Esc 戻る",
+            PrependContextHint(contextHint, "←→ 文節　Space/↓ 候補　1〜9 選択　Shift+←→ 区切り　Enter 確定　Esc 戻る"),
             clauses,
             conversion.Selected,
             CandidateNotes(selected),
             CandidateMeaning(env, selected),
             Suggestion(CompositionSpelling.MisspellingSuggestion(input, env)),
             Typed: TypedKeys(input, conversion, env),
-            Committed: ComposedText.Concat(clauses), ContextHint: zenzai ? "Zenzai" : null, Colors: selected.Colors);
+            Committed: ComposedText.Concat(clauses), ContextHint: contextHint, Colors: selected.Colors);
     }
 
     private static ComposedView TypingView(CompositionState state, CompositionScene.Typing scene, CompositionEnv env)
@@ -101,14 +103,10 @@ internal static class CompositionPresentation
         var predictions = input.Predictions?.Items ?? [];
         var predictionIndex = input.Predictions?.Index ?? -1;
         var tabConverts = env.Settings.TabConversion && misspelling is null && suggestion is null && predictions.Count == 0;
-        var hint = CompositionText.IsAlphanumeric(CompositionText.Read(input.Text, env), env) ? "Enter 確定　Space 確定+空白　Shift+Space 日本語で変換　半角/全角 日本語に" : (tabConverts ? "Space/Tab 変換" : "Space 変換") + "　←→ 文節　Enter 確定　F7 カタカナ　F10 英字";
-        var contextHint = suggestion is null ? null : $"Tab → {suggestion} (英字に)";
-        if (contextHint is not null) hint = contextHint + "　" + hint;
-        if (predictions.Count > 0)
-        {
-            contextHint = "Tab 予測の候補を選ぶ";
-            hint = contextHint + "　" + hint;
-        }
+        var baseHint = CompositionText.IsAlphanumeric(CompositionText.Read(input.Text, env), env) ? "Enter 確定　Space 確定+空白　Shift+Space 日本語で変換　半角/全角 日本語に" : (tabConverts ? "Space/Tab 変換" : "Space 変換") + "　←→ 文節　Enter 確定　F7 カタカナ　F10 英字";
+        var actionHint = predictions.Count > 0 ? "Tab 予測の候補を選ぶ" : suggestion is null ? null : $"Tab → {suggestion} (英字に)";
+        var contextHint = JoinHints(env.Settings.KeigoMode ? "リアルタイム敬語変換 ON" : null, actionHint);
+        var hint = PrependContextHint(contextHint, baseHint, actionHint is not null ? "　" : " · ");
         var selected = predictionIndex >= 0 ? PredictionText(predictions[predictionIndex]) : null;
         var display = selected ?? CurrentComposed(input, env, final: false);
         return new ComposedView(display, [], -1, false, hint,
@@ -117,6 +115,19 @@ internal static class CompositionPresentation
             Committed: selected ?? CurrentComposed(input, env, final: true), ContextHint: contextHint,
             CaretBack: selected is null ? CompositionText.TailText(input.Text).Length : 0);
     }
+
+    private static string? JoinHints(params ReadOnlySpan<string?> parts)
+    {
+        var nonEmpty = new List<string>(parts.Length);
+        foreach (var part in parts)
+        {
+            if (!string.IsNullOrEmpty(part)) nonEmpty.Add(part);
+        }
+        return nonEmpty.Count == 0 ? null : string.Join(" · ", nonEmpty);
+    }
+
+    private static string PrependContextHint(string? contextHint, string baseHint, string separator = " · ") =>
+        contextHint is null ? baseHint : $"{contextHint}{separator}{baseHint}";
 
     /// <summary>文節 clause の候補 candidate の文字。文全体の文節の案は、確定と同じく案の文節から作る (<see cref="CompositionConversion.SplitWholeSentence"/>)。</summary>
     /// <remarks>英語の文節のかな・漢字の入った候補 (ハロー・midiか) は日本語の区間にする (英単語の前後の空白は、日本語の区間の中の英字の並びの前後に入る)。</remarks>
@@ -159,7 +170,7 @@ internal static class CompositionPresentation
         if (!env.Settings.PredictiveCandidates || input.Text.Mode != DisplayMode.Auto) return [];
         var raw = CompositionText.Raw(CompositionText.Read(input.Text, env));
         if (env.Services.Predictor is not { } predictor) return [];
-        IEnumerable<string> PredictEnglish() => Predictor.PredictEnglish(raw).Select(w => NotationRules.Word(w, env.ProperNoun));
+        IEnumerable<string> PredictEnglish() => Predictor.PredictEnglish(raw).Select(w => RewriteRules.Word(w, env.Rewriting).Text);
         if (CompositionText.IsAlphanumeric(CompositionText.Read(input.Text, env), env))
         {
             // 英単語 1 語の打ちかけ (decis → decisions)
