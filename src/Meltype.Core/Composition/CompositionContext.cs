@@ -20,7 +20,7 @@ internal static class CompositionContext
     /// </summary>
     internal static TextContext ContextOf(CompositionState state, CompositionEnv env)
     {
-        var before = state.Own is { } own && (env.Before is null || env.Before == own.Shown) ? own.Text : CompositionOutput.Before(state.Out, env);
+        var before = state.Own is { } own && (env.Before is null || env.Before == own.Shown) ? own.Text : CompositionOutput.Before(env);
         var after = CompositionOutput.After(env);
         // 即確定した記号を、次の未確定入力の文脈 (パス・引用文) に使う。使ったら消して、次の入力には持ち越さない。
         if (state.Scene is CompositionScene.WithInput scene && scene.Input.Text.PrecedingCharacter is null && state.LastImmediateSymbol is { } immediate)
