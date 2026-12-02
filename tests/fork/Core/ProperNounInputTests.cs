@@ -33,16 +33,16 @@ internal static partial class SessionFacadeTests
                     ("./agents.md", "./agents.md"), ("@github", "@github"), ("github_user", "github_user"),
                     ("hello", "hello"),
                 })
-                foreach (var ending in new[] { "\n", " \n" })
-                {
-                    var session = new TestSession(runtime.SessionParts(new CompositionTests.FakeConverter(), null, _ => null), () => runtime.Settings.Current);
-                    Assert.Equal(expected, Type(session, input)[^1].View?.Text, "通常入力を登録表記で表示する: " + input);
-                    var committed = string.Concat(Type(session, ending).SelectMany(r => r.Commits).Select(e => e.Text));
-                    var mixed = input == "kyouhagithubde";
-                    var expectedCommit = mixed ? live || ending.StartsWith(' ') ? "今日はGitHubで" : expected
-                        : ending.StartsWith(' ') ? expected + " " : expected;
-                    Assert.Equal(expectedCommit, committed, "候補選択なしで登録表記を確定する: " + input);
-                }
+                    foreach (var ending in new[] { "\n", " \n" })
+                    {
+                        var session = new TestSession(runtime.SessionParts(new CompositionTests.FakeConverter(), null, _ => null), () => runtime.Settings.Current);
+                        Assert.Equal(expected, Type(session, input)[^1].View?.Text, "通常入力を登録表記で表示する: " + input);
+                        var committed = string.Concat(Type(session, ending).SelectMany(r => r.Commits).Select(e => e.Text));
+                        var mixed = input == "kyouhagithubde";
+                        var expectedCommit = mixed ? live || ending.StartsWith(' ') ? "今日はGitHubで" : expected
+                            : ending.StartsWith(' ') ? expected + " " : expected;
+                        Assert.Equal(expectedCommit, committed, "候補選択なしで登録表記を確定する: " + input);
+                    }
 
                 foreach (var key in new[] { VirtualKeys.F9, VirtualKeys.F10 })
                 {

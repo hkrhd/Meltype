@@ -38,7 +38,9 @@ internal static class ForkUpdaterTests
             var digest = "sha256:" + Convert.ToHexString(SHA256.HashData(setup)).ToLowerInvariant();
             object Release(string tag, bool draft, params string[] assets) => new
             {
-                tag_name = tag, draft, prerelease = true,
+                tag_name = tag,
+                draft,
+                prerelease = true,
                 assets = assets.Select(name => new { name, browser_download_url = prefix + name, digest }).ToArray(),
             };
             var list = JsonSerializer.SerializeToUtf8Bytes(new[]

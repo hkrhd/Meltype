@@ -412,7 +412,7 @@ public sealed class UserDictionary
     /// <summary>
     /// 同梱の語句の | (文節の区切り) を読む。いち|がっき → 一|学期 は、読み いちがっき を 一学期 として見つけ、変換では 一|学期 の 2 つの文節にする
     /// (数字と 学期 を別に選び直せるように)。読みと語句の | の数が違う行は、同梱の辞書の誤りなので例外にする
-    /// (tools/check-dictionaries.mjs と BuiltInPhrases_AreSplitOut で見つける)。
+    /// (tools/check-dictionaries.ts と BuiltInPhrases_AreSplitOut で見つける)。
     /// </summary>
     private void SplitBuiltInClauses()
     {

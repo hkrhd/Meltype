@@ -25,12 +25,12 @@ internal static partial class CompositionTests
                 ["はちだいめぎへえ"] = [new("はちだいめ", "八代目"), new("ぎへえ", "儀兵衛")],
             });
             foreach (var live in new[] { false, true })
-            foreach (var (input, expected) in new[] { ("masudatokubee", "増田徳兵衛"), ("hachidaimegihee", "八代目儀兵衛") })
-            {
-                var k = new Keyboard(live: live, converter: converter, userDictionary: dictionary);
-                k.Type(input + " \n");
-                Assert.Equal(expected, k.Host.Document, input);
-            }
+                foreach (var (input, expected) in new[] { ("masudatokubee", "増田徳兵衛"), ("hachidaimegihee", "八代目儀兵衛") })
+                {
+                    var k = new Keyboard(live: live, converter: converter, userDictionary: dictionary);
+                    k.Type(input + " \n");
+                    Assert.Equal(expected, k.Host.Document, input);
+                }
         }
         finally
         {

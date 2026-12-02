@@ -18,7 +18,7 @@ git push origin HEAD:refs/heads/request/<作業名>
 
 ```sh
 dotnet run --project src/Meltype.Core.Tests -- --repro kyouhagoogle enter  # 1つの入力を追う
-node tools/check-dictionaries.mjs        # 辞書を変更したとき
+node tools/check-dictionaries.ts        # 辞書を変更したとき
 ```
 
 - 初回は Mozc の変換ヘルパーのビルドに1時間ほどかかる。`native/mozc/` と `native/zenzai/zenzai.env` が同じなら、別の作業コピーの `native/mozc/bin/linux/`・`native/zenzai/bin/`・`native/zenzai/cache/*.gguf` をコピーして使える。

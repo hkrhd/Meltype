@@ -18,48 +18,48 @@ internal static partial class CompositionTests
     public static void Fork_QuestionBeforeEnglish_PrefersKanjiAndKeepsKanaSelectable()
     {
         foreach (var live in new[] { false, true })
-        foreach (var suffix in new[] { "m", "cm", "mm", "kg", "GB", "px", "fps", "J" })
-        foreach (var prefix in new[] { "nan", "nann" })
-        {
-            var k = new Keyboard(live: live);
-            k.Type(prefix + suffix);
-            if (live) Assert.Equal("何" + suffix, k.Showing, "ライブ変換で数量の疑問詞にする: " + prefix + suffix);
-            k.Type(" ");
-            Assert.Equal("何" + suffix, k.Showing, "Space で変換し、空白を勝手に確定しない: " + prefix + suffix);
-            // 変換を始めると最後の文節を選ぶので、「何」の文節に戻る
-            k.Press(VirtualKeys.Left);
-            var kana = k.Host.View!.Candidates.ToList().IndexOf("なん");
-            Assert.True(kana >= 0, "固有名詞などに使う「なん」も選べる");
-            k.Type("\n");
-            Assert.Equal("何" + suffix, k.Host.Document, "表示どおり確定する");
+            foreach (var suffix in new[] { "m", "cm", "mm", "kg", "GB", "px", "fps", "J" })
+                foreach (var prefix in new[] { "nan", "nann" })
+                {
+                    var k = new Keyboard(live: live);
+                    k.Type(prefix + suffix);
+                    if (live) Assert.Equal("何" + suffix, k.Showing, "ライブ変換で数量の疑問詞にする: " + prefix + suffix);
+                    k.Type(" ");
+                    Assert.Equal("何" + suffix, k.Showing, "Space で変換し、空白を勝手に確定しない: " + prefix + suffix);
+                    // 変換を始めると最後の文節を選ぶので、「何」の文節に戻る
+                    k.Press(VirtualKeys.Left);
+                    var kana = k.Host.View!.Candidates.ToList().IndexOf("なん");
+                    Assert.True(kana >= 0, "固有名詞などに使う「なん」も選べる");
+                    k.Type("\n");
+                    Assert.Equal("何" + suffix, k.Host.Document, "表示どおり確定する");
 
-            var alternative = new Keyboard(live: live);
-            alternative.Type(prefix + suffix + " ");
-            alternative.Press(VirtualKeys.Left);
-            alternative.SelectCandidate(alternative.Host.View!.Candidates.ToList().IndexOf("なん"));
-            alternative.Type("\n");
-            Assert.Equal("なん" + suffix, alternative.Host.Document, "かなの候補も確定できる");
-            alternative.Type(prefix + suffix + " ");
-            alternative.Press(VirtualKeys.Left);
-            Assert.True(alternative.Host.View!.Candidates.Contains("何"), "かなを学習した後も「何」を選び直せる");
-        }
+                    var alternative = new Keyboard(live: live);
+                    alternative.Type(prefix + suffix + " ");
+                    alternative.Press(VirtualKeys.Left);
+                    alternative.SelectCandidate(alternative.Host.View!.Candidates.ToList().IndexOf("なん"));
+                    alternative.Type("\n");
+                    Assert.Equal("なん" + suffix, alternative.Host.Document, "かなの候補も確定できる");
+                    alternative.Type(prefix + suffix + " ");
+                    alternative.Press(VirtualKeys.Left);
+                    Assert.True(alternative.Host.View!.Candidates.Contains("何"), "かなを学習した後も「何」を選び直せる");
+                }
     }
 
     [Test]
     public static void Fork_QuestionBeforeEnglish_KeepsWordsAndExplicitAlphabet()
     {
         foreach (var live in new[] { false, true })
-        foreach (var (input, expected) in new[]
-        {
+            foreach (var (input, expected) in new[]
+            {
             ("konnnannAPI", "こんなんAPI"), ("sonnnannAPI", "そんなんAPI"),
             ("nandemoAPI", "なんでもAPI"), ("nanteAPI", "なんてAPI"),
             ("nanny", "nanny"), ("Nancy", "Nancy"),
         })
-        {
-            var k = new Keyboard(live: live);
-            k.Type(input + "\n");
-            Assert.Equal(expected, k.Host.Document, "語中の「なん」や英単語を置き換えない: " + input);
-        }
+            {
+                var k = new Keyboard(live: live);
+                k.Type(input + "\n");
+                Assert.Equal(expected, k.Host.Document, "語中の「なん」や英単語を置き換えない: " + input);
+            }
         var alphabet = new Keyboard(live: true);
         alphabet.Type("nanmm");
         alphabet.Press(VirtualKeys.F10);
@@ -95,31 +95,31 @@ internal static partial class CompositionTests
     public static void Fork_LShape_DefaultsToCapitalLAndKanji()
     {
         foreach (var live in new[] { false, true })
-        foreach (var input in new[] { "lji" })
-        {
-            var k = new Keyboard(live: live);
-            k.Type(input);
-            if (live) Assert.Equal("L字", k.Showing, "ライブ変換中もL字を表示する");
-            k.Type(" ");
-            Assert.Equal("L字", k.Showing, $"{input}: live={live}");
-            k.Type("\n");
-            Assert.Equal("L字", k.Host.Document, "先頭候補をそのまま確定する");
-        }
+            foreach (var input in new[] { "lji" })
+            {
+                var k = new Keyboard(live: live);
+                k.Type(input);
+                if (live) Assert.Equal("L字", k.Showing, "ライブ変換中もL字を表示する");
+                k.Type(" ");
+                Assert.Equal("L字", k.Showing, $"{input}: live={live}");
+                k.Type("\n");
+                Assert.Equal("L字", k.Host.Document, "先頭候補をそのまま確定する");
+            }
     }
 
     [Test]
     public static void Fork_ShortcutNotation_KeepsLettersAndCapitalizesModifiers()
     {
         foreach (var live in new[] { false, true })
-        foreach (var (prefix, expectedPrefix) in new[] { ("c-", "C-"), ("c-s-", "C-S-"), ("c-a-", "C-A-") })
-        foreach (var letter in "abcdefghijklmnopqrstuvwxyz")
-        {
-            var k = new Keyboard(live: live);
-            k.Type(prefix + letter);
-            Assert.Equal(expectedPrefix + letter, k.Showing, "入力中も英字で表示する: " + prefix + letter);
-            k.Type("\n");
-            Assert.Equal(expectedPrefix + letter, k.Host.Document, "修飾キーだけ大文字で確定する");
-        }
+            foreach (var (prefix, expectedPrefix) in new[] { ("c-", "C-"), ("c-s-", "C-S-"), ("c-a-", "C-A-") })
+                foreach (var letter in "abcdefghijklmnopqrstuvwxyz")
+                {
+                    var k = new Keyboard(live: live);
+                    k.Type(prefix + letter);
+                    Assert.Equal(expectedPrefix + letter, k.Showing, "入力中も英字で表示する: " + prefix + letter);
+                    k.Type("\n");
+                    Assert.Equal(expectedPrefix + letter, k.Host.Document, "修飾キーだけ大文字で確定する");
+                }
 
         foreach (var (input, expected) in new[]
         {
@@ -143,8 +143,8 @@ internal static partial class CompositionTests
     public static void Fork_DaysAndCounts_RemainJapaneseWhenNumbersRepeat()
     {
         foreach (var live in new[] { false, true })
-        foreach (var (input, expected) in new[]
-        {
+            foreach (var (input, expected) in new[]
+            {
             ("1niti1kai", "1にち1かい"), ("1nichi1kai", "1にち1かい"),
             ("1nitini1kai", "1にちに1かい"), ("2kani1kai", "2かに1かい"),
             ("3kani1kai", "3かに1かい"), ("4kani1kai", "4かに1かい"),
@@ -152,13 +152,13 @@ internal static partial class CompositionTests
             ("1niti3kai", "1にち3かい"), ("2kani3kai", "2かに3かい"),
             ("12nichini10kai", "12にちに10かい"),
         })
-        {
-            var k = new Keyboard(live: live);
-            k.Type(input + " ");
-            Assert.Equal(expected, k.Showing, $"{input}: live={live}");
-            k.Type("\n");
-            Assert.Equal(expected, k.Host.Document, "表示どおり確定する: " + input);
-        }
+            {
+                var k = new Keyboard(live: live);
+                k.Type(input + " ");
+                Assert.Equal(expected, k.Showing, $"{input}: live={live}");
+                k.Type("\n");
+                Assert.Equal(expected, k.Host.Document, "表示どおり確定する: " + input);
+            }
     }
 
     [Test]
@@ -170,19 +170,19 @@ internal static partial class CompositionTests
             ["3かに"] = [new("3", "3"), new("かに", "課に")],
         });
         foreach (var live in new[] { false, true })
-        foreach (var number in new[] { "2", "3" })
-        {
-            var k = new Keyboard(live: live, converter: converter);
-            k.Type(number + "kani ");
-            Assert.Equal(number + "課に", k.Showing, "元の先頭候補を維持する");
-            if (k.Host.View!.Clauses!.Count > 1) k.Press(VirtualKeys.Right);
-            var day = number == "2" ? "2日に" : "日に";
-            var index = k.Host.View!.Candidates.ToList().IndexOf(day);
-            Assert.True(index >= 0, "日にを候補から選べる: " + number);
-            k.SelectCandidate(index);
-            k.Type("\n");
-            Assert.Equal(number + "日に", k.Host.Document, "日数の候補を確定する");
-        }
+            foreach (var number in new[] { "2", "3" })
+            {
+                var k = new Keyboard(live: live, converter: converter);
+                k.Type(number + "kani ");
+                Assert.Equal(number + "課に", k.Showing, "元の先頭候補を維持する");
+                if (k.Host.View!.Clauses!.Count > 1) k.Press(VirtualKeys.Right);
+                var day = number == "2" ? "2日に" : "日に";
+                var index = k.Host.View!.Candidates.ToList().IndexOf(day);
+                Assert.True(index >= 0, "日にを候補から選べる: " + number);
+                k.SelectCandidate(index);
+                k.Type("\n");
+                Assert.Equal(number + "日に", k.Host.Document, "日数の候補を確定する");
+            }
     }
 
     [Test]
@@ -198,19 +198,19 @@ internal static partial class CompositionTests
             clauses[kana[i] + "だい"] = i % 2 == 0 ? [new(kana[i], "位置"), new("だい", "代")] : [new(kana[i] + "だい", "重大")];
         var converter = new SplitConverter(clauses);
         foreach (var live in new[] { false, true })
-        for (var i = 0; i < romaji.Length; i++)
-        {
-            var expected = $"{i + 1}台";
-            var k = new Keyboard(live: live, converter: converter);
-            k.Type(romaji[i] + "dai ");
-            Assert.Equal(expected, k.Showing, $"{romaji[i]}dai: live={live}");
-            k.Type("\n");
-            Assert.Equal(expected, k.Host.Document, $"表示どおり確定する: {romaji[i]}dai");
-            if (!live) continue;
-            var typed = new Keyboard(live: true, converter: converter);
-            typed.Type(romaji[i] + "dai\n");
-            Assert.Equal(expected, typed.Host.Document, $"ライブ変換を Enter で確定する: {romaji[i]}dai");
-        }
+            for (var i = 0; i < romaji.Length; i++)
+            {
+                var expected = $"{i + 1}台";
+                var k = new Keyboard(live: live, converter: converter);
+                k.Type(romaji[i] + "dai ");
+                Assert.Equal(expected, k.Showing, $"{romaji[i]}dai: live={live}");
+                k.Type("\n");
+                Assert.Equal(expected, k.Host.Document, $"表示どおり確定する: {romaji[i]}dai");
+                if (!live) continue;
+                var typed = new Keyboard(live: true, converter: converter);
+                typed.Type(romaji[i] + "dai\n");
+                Assert.Equal(expected, typed.Host.Document, $"ライブ変換を Enter で確定する: {romaji[i]}dai");
+            }
     }
 
     [Test]
@@ -222,48 +222,48 @@ internal static partial class CompositionTests
             clauses[$"{n}か"] = n % 2 == 0 ? [new($"{n}か", $"{n}課")] : [new($"{n}", $"{n}"), new("か", "課")];
         var converter = new SplitConverter(clauses);
         foreach (var live in new[] { false, true })
-        for (var n = 2; n <= 10; n++)
-        {
-            var k = new Keyboard(live: live, converter: converter);
-            k.Type($"{n}ka ");
-            Assert.Equal($"{n}日", k.Showing, $"{n}ka: live={live}");
-            k.Type("\n");
-            Assert.Equal($"{n}日", k.Host.Document, $"表示どおり確定する: {n}ka");
-            if (!live) continue;
-            // ライブ変換では、数字と かな 1 拍 (か) に分かれても日数を見せ、Enter でそのまま確定する
-            var typed = new Keyboard(live: true, converter: converter);
-            typed.Type($"{n}ka");
-            Assert.Equal($"{n}日", typed.Showing, $"{n}ka: ライブ変換の表示");
-            typed.Type("\n");
-            Assert.Equal($"{n}日", typed.Host.Document, $"Enter で確定する: {n}ka");
-        }
+            for (var n = 2; n <= 10; n++)
+            {
+                var k = new Keyboard(live: live, converter: converter);
+                k.Type($"{n}ka ");
+                Assert.Equal($"{n}日", k.Showing, $"{n}ka: live={live}");
+                k.Type("\n");
+                Assert.Equal($"{n}日", k.Host.Document, $"表示どおり確定する: {n}ka");
+                if (!live) continue;
+                // ライブ変換では、数字と かな 1 拍 (か) に分かれても日数を見せ、Enter でそのまま確定する
+                var typed = new Keyboard(live: true, converter: converter);
+                typed.Type($"{n}ka");
+                Assert.Equal($"{n}日", typed.Showing, $"{n}ka: ライブ変換の表示");
+                typed.Type("\n");
+                Assert.Equal($"{n}日", typed.Host.Document, $"Enter で確定する: {n}ka");
+            }
     }
 
     [Test]
     public static void Fork_ReadableEnglishWord_SpaceCommitsTheWholeWord()
     {
         foreach (var live in new[] { false, true })
-        foreach (var before in new[] { "", "English ", "I use ", "日本語" })
-        foreach (var word in new[] { "auto", "make" })
-        {
-            var k = new Keyboard(live: live);
-            k.Host.PrecedingText = before;
-            k.Type(word + " ");
-            Assert.Equal(word + " ", k.Host.Document, $"Space で単独の英単語と空白を確定する: {word}, live={live}, before={before}");
-        }
+            foreach (var before in new[] { "", "English ", "I use ", "日本語" })
+                foreach (var word in new[] { "auto", "make" })
+                {
+                    var k = new Keyboard(live: live);
+                    k.Host.PrecedingText = before;
+                    k.Type(word + " ");
+                    Assert.Equal(word + " ", k.Host.Document, $"Space で単独の英単語と空白を確定する: {word}, live={live}, before={before}");
+                }
 
         foreach (var live in new[] { false, true })
-        foreach (var (input, expected) in new[]
-        {
+            foreach (var (input, expected) in new[]
+            {
             ("auto", "あうと"), ("autogadeta", "あうとがでた"),
             ("site", "して"), ("made", "まで"), ("sushi", "すし"), ("kana", "かな"),
         })
-        {
-            var k = new Keyboard(live: live);
-            k.Type(input);
-            if (input != "auto") k.Type(" ");
-            Assert.Equal(expected, k.Showing, "かな表示と日本語の変換を維持する: " + input);
-        }
+            {
+                var k = new Keyboard(live: live);
+                k.Type(input);
+                if (input != "auto") k.Type(" ");
+                Assert.Equal(expected, k.Showing, "かな表示と日本語の変換を維持する: " + input);
+            }
 
         var manual = new Keyboard { Manual = true };
         manual.Type("auto ");
@@ -291,24 +291,24 @@ internal static partial class CompositionTests
             try
             {
                 foreach (var live in new[] { false, true })
-                foreach (var before in new[] { "", "English ", "I have ", "日本語" })
-                {
-                    var k = new Keyboard(live: live, languages: memory);
-                    k.Host.PrecedingText = before;
-                    k.Type("no");
-                    Assert.Equal("の", k.Showing, $"空白なし: learned={learned}, before={before}");
-                    k.Type("\n");
-                    Assert.Equal("の", k.Host.Document, "空白なしなら日本語で確定する");
+                    foreach (var before in new[] { "", "English ", "I have ", "日本語" })
+                    {
+                        var k = new Keyboard(live: live, languages: memory);
+                        k.Host.PrecedingText = before;
+                        k.Type("no");
+                        Assert.Equal("の", k.Showing, $"空白なし: learned={learned}, before={before}");
+                        k.Type("\n");
+                        Assert.Equal("の", k.Host.Document, "空白なしなら日本語で確定する");
 
-                    k = new Keyboard(live: live, languages: memory);
-                    k.Host.PrecedingText = before;
-                    k.Type("no ");
-                    Assert.Equal("no ", k.Host.Document, "空白を押した時点で英語と空白を確定する");
-                    k.Type("no");
-                    Assert.Equal("の", k.Showing, "英語として学習した直後も空白を待つ");
-                    k.Type("nihongo\n");
-                    Assert.Equal("no のにほんご", k.Host.Document, "空白なしで日本語を続けられる");
-                }
+                        k = new Keyboard(live: live, languages: memory);
+                        k.Host.PrecedingText = before;
+                        k.Type("no ");
+                        Assert.Equal("no ", k.Host.Document, "空白を押した時点で英語と空白を確定する");
+                        k.Type("no");
+                        Assert.Equal("の", k.Showing, "英語として学習した直後も空白を待つ");
+                        k.Type("nihongo\n");
+                        Assert.Equal("no のにほんご", k.Host.Document, "空白なしで日本語を続けられる");
+                    }
 
                 foreach (var (input, expected) in new[]
                 {
@@ -335,15 +335,15 @@ internal static partial class CompositionTests
         try
         {
             foreach (var live in new[] { false, true })
-            foreach (var before in new[] { "", "Apple ", "I love " })
-            {
-                var k = new Keyboard(live: live, languages: memory);
-                k.Host.PrecedingText = before;
-                k.Type("ka");
-                Assert.Equal("か", k.Showing, $"英語として学習していても か: live={live}, before={before}");
-                k.Type("\n");
-                Assert.Equal("か", k.Host.Document, "確定も か: live=" + live);
-            }
+                foreach (var before in new[] { "", "Apple ", "I love " })
+                {
+                    var k = new Keyboard(live: live, languages: memory);
+                    k.Host.PrecedingText = before;
+                    k.Type("ka");
+                    Assert.Equal("か", k.Showing, $"英語として学習していても か: live={live}, before={before}");
+                    k.Type("\n");
+                    Assert.Equal("か", k.Host.Document, "確定も か: live=" + live);
+                }
         }
         finally
         {
@@ -360,25 +360,25 @@ internal static partial class CompositionTests
         try
         {
             foreach (var live in new[] { false, true })
-            foreach (var convert in new[] { false, true })
-            foreach (var (input, expected) in new[]
-            {
+                foreach (var convert in new[] { false, true })
+                    foreach (var (input, expected) in new[]
+                    {
                 ("mainno", "mainの"), ("mainde", "mainで"), ("mainwo", "mainを"),
                 ("mainnoyousuwomite", "mainのようすをみて"), ("mainnohenkou", "mainのへんこう"),
             })
-            {
-                var k = new Keyboard(live: live, languages: memory);
-                for (var i = 0; i < input.Length; i++)
-                {
-                    k.Type(input[i].ToString());
-                    if (input.StartsWith("mainno") && i >= "mainno".Length - 1)
-                        Assert.True(k.Showing!.StartsWith("mainの"), "日本語を続けても助詞を保つ: " + input);
-                }
-                if (convert) k.Type(" ");
-                Assert.Equal(expected, k.Showing, $"{input}: live={live}, convert={convert}");
-                k.Type("\n");
-                Assert.Equal(expected, k.Host.Document, "表示どおり確定する: " + input);
-            }
+                    {
+                        var k = new Keyboard(live: live, languages: memory);
+                        for (var i = 0; i < input.Length; i++)
+                        {
+                            k.Type(input[i].ToString());
+                            if (input.StartsWith("mainno") && i >= "mainno".Length - 1)
+                                Assert.True(k.Showing!.StartsWith("mainの"), "日本語を続けても助詞を保つ: " + input);
+                        }
+                        if (convert) k.Type(" ");
+                        Assert.Equal(expected, k.Showing, $"{input}: live={live}, convert={convert}");
+                        k.Type("\n");
+                        Assert.Equal(expected, k.Host.Document, "表示どおり確定する: " + input);
+                    }
             foreach (var input in new[] { "mainme", "no problem", "I have no problem" })
             {
                 var k = new Keyboard(languages: memory);
@@ -547,53 +547,53 @@ internal static partial class CompositionTests
     public static void Fork_WholeReadingHistory_PrevailsOverShortUserWordsAndEngineSplits()
     {
         foreach (var live in new[] { false, true })
-        foreach (var split in new[] { false, true })
-        foreach (var input in new[] { "keisann", "keisan" })
-        {
-            var dictionary = new UserDictionary(null, builtIn: false);
-            dictionary.Add("けい", "径");
-            var history = new ConversionHistory(null);
-            history.Remember("けい", "計");
-            history.Remember("けいさん", "計算");
-            var converter = new SplitConverter(new()
-            {
-                ["けいさん"] = split ? [new("けい", "系"), new("さん", "さん")] : [new("けいさん", "けいさん")],
-            });
-            var k = new Keyboard(live: live, history: history, converter: converter, userDictionary: dictionary);
-            k.Type(input + " \n");
-            Assert.Equal("計算", k.Host.Document, "分割に関係なく読み全体の学習を優先する");
+            foreach (var split in new[] { false, true })
+                foreach (var input in new[] { "keisann", "keisan" })
+                {
+                    var dictionary = new UserDictionary(null, builtIn: false);
+                    dictionary.Add("けい", "径");
+                    var history = new ConversionHistory(null);
+                    history.Remember("けい", "計");
+                    history.Remember("けいさん", "計算");
+                    var converter = new SplitConverter(new()
+                    {
+                        ["けいさん"] = split ? [new("けい", "系"), new("さん", "さん")] : [new("けいさん", "けいさん")],
+                    });
+                    var k = new Keyboard(live: live, history: history, converter: converter, userDictionary: dictionary);
+                    k.Type(input + " \n");
+                    Assert.Equal("計算", k.Host.Document, "分割に関係なく読み全体の学習を優先する");
 
-            foreach (var before in new[] { "", "日本語", "English " })
-            {
-                var enter = new Keyboard(live: true, history: history, converter: converter, userDictionary: dictionary);
-                enter.Host.PrecedingText = before;
-                enter.Type("keisann");
-                Assert.Equal("計算", enter.Showing, "直前の文に関係なく、Space・Enterの前から読み全体の学習を使う: " + before);
-                enter.Type("\n");
-                Assert.Equal("計算", enter.Host.Document);
-            }
-        }
+                    foreach (var before in new[] { "", "日本語", "English " })
+                    {
+                        var enter = new Keyboard(live: true, history: history, converter: converter, userDictionary: dictionary);
+                        enter.Host.PrecedingText = before;
+                        enter.Type("keisann");
+                        Assert.Equal("計算", enter.Showing, "直前の文に関係なく、Space・Enterの前から読み全体の学習を使う: " + before);
+                        enter.Type("\n");
+                        Assert.Equal("計算", enter.Host.Document);
+                    }
+                }
     }
 
     [Test]
     public static void Fork_WholeReadingHistory_KeepsKanaInsideALongerInput()
     {
         foreach (var live in new[] { false, true })
-        foreach (var before in new[] { "", "日本語" })
-        {
-            var history = new ConversionHistory(null);
-            history.Remember("ないように", "内容に");
-            var converter = new SplitConverter(new()
+            foreach (var before in new[] { "", "日本語" })
             {
-                ["あたらないように"] = [new("あたら", "当たら"), new("ないように", "ないように")],
-            });
-            var k = new Keyboard(live: live, history: history, converter: converter);
-            k.Host.PrecedingText = before;
-            k.Type("ataranaiyouni");
-            if (live) Assert.Equal("当たらないように", k.Showing, "文の途中は入力中もかなを保つ");
-            k.Type(" \n");
-            Assert.Equal("当たらないように", k.Host.Document, "読みの一部に一致する学習はかなを上書きしない");
-        }
+                var history = new ConversionHistory(null);
+                history.Remember("ないように", "内容に");
+                var converter = new SplitConverter(new()
+                {
+                    ["あたらないように"] = [new("あたら", "当たら"), new("ないように", "ないように")],
+                });
+                var k = new Keyboard(live: live, history: history, converter: converter);
+                k.Host.PrecedingText = before;
+                k.Type("ataranaiyouni");
+                if (live) Assert.Equal("当たらないように", k.Showing, "文の途中は入力中もかなを保つ");
+                k.Type(" \n");
+                Assert.Equal("当たらないように", k.Host.Document, "読みの一部に一致する学習はかなを上書きしない");
+            }
     }
 
     [Test]
@@ -633,19 +633,19 @@ internal static partial class CompositionTests
         var dictionary = new UserDictionary(null, builtIn: false);
         dictionary.Add("かん", "燗");
         foreach (var live in new[] { false, true })
-        foreach (var (input, expected) in new[] {
+            foreach (var (input, expected) in new[] {
             ("kanji", "感じ"),
             ("kanjihaaru", "感じはある"),
             ("motatsukukanjihaaru", "もたつく感じはある"),
             ("kanwoshiteimasu", "燗をしています"),
         })
-        {
-            var k = new Keyboard(live: live, converter: new KansenConverter(), userDictionary: dictionary);
-            k.Type(input + " ");
-            Assert.Equal(expected, k.Showing, input);
-            k.Press(VirtualKeys.Return);
-            Assert.Equal(expected, k.Host.Document, "表示どおり確定する: " + input);
-        }
+            {
+                var k = new Keyboard(live: live, converter: new KansenConverter(), userDictionary: dictionary);
+                k.Type(input + " ");
+                Assert.Equal(expected, k.Showing, input);
+                k.Press(VirtualKeys.Return);
+                Assert.Equal(expected, k.Host.Document, "表示どおり確定する: " + input);
+            }
 
         var liveInput = new Keyboard(live: true, converter: new KansenConverter(), userDictionary: dictionary);
         liveInput.Type("motatsukukanjihaaru");

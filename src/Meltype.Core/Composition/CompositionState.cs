@@ -38,10 +38,10 @@ internal record TextEnv(CompositionDetector Detector, Config.Settings Settings, 
     }
 
     /// <summary>書き換えの規則に渡す文脈。</summary>
-    internal RewriteContext Rewriting => new(ProperNoun);
+    internal TypedContext Rewriting => new(ProperNoun);
 
     /// <summary>区間の並びを書き換えるときの文脈。固有名詞の表記は、前後の区間も見て決める (ファイル名・識別子の一部は直さない)。</summary>
-    internal RewriteContext RewritingFor(IReadOnlyList<CompositionSegment> segments) =>
+    internal TypedContext RewritingFor(IReadOnlyList<CompositionSegment> segments) =>
         Rewriting with { Sequence = (_, i) => CodeString ? null : Detector.CanonicalEnglish(segments, i) };
 }
 
@@ -169,7 +169,7 @@ internal sealed record Conversion(IReadOnlyList<Clause> Clauses, ConversionTrigg
         : this(clauses, startedBy, preferJapanese, new ConversionEdits(selected, false, ImmutableDictionary<Clause, ClauseEdit>.Empty.WithComparers(ReferenceEqualityComparer.Instance))) { }
 
     /// <summary>
-    /// 文節を選んだときに、変換エンジンの候補の一覧を文節の候補 (<see cref="Clause.Built"/>) に入れた並び (<see cref="CompositionConversion.ExpandSelected"/>)。
+    /// 文節を選んだときに、変換エンジンの候補の一覧を文節の候補 (<see cref="Clause.Built"/>) に入れた並び (<see cref="ClauseCandidates.ExpandSelected"/>)。
     /// 変換エンジンから届いた一覧なので、ユーザーの操作 (<see cref="Edits"/>) でなく変換の側に、文節の参照ごとに持つ。文全体の文節の案の中の文節の一覧も入る。
     /// </summary>
     public ImmutableDictionary<Clause, IReadOnlyList<string>> Expansions { get; init; } = ImmutableDictionary<Clause, IReadOnlyList<string>>.Empty.WithComparers(ReferenceEqualityComparer.Instance);
@@ -309,7 +309,7 @@ internal sealed class CompositionState
     // かな配列 (JIS かな以外。設定が変わったら作り直す。issue #1415)
     public KanaLayoutEngine KanaLayout = new(Input.KanaLayout.Jis);
 
-    /// <summary>ライブ変換の控え (<see cref="CompositionConversion.LiveClauses"/>)。入力を始めるときに空にする。</summary>
+    /// <summary>ライブ変換の控え (<see cref="LiveConversion.LiveClauses"/>)。入力を始めるときに空にする。</summary>
     public readonly Dictionary<string, List<TypingClause.Converted>> LiveCache = new(StringComparer.Ordinal);
 
     // 最後に押したキーの修飾キー (Shift は大文字・文節の区切り・Shift+Space に使う)。

@@ -1,5 +1,5 @@
 # Meltype フォーク: 3 音のカタカナ語の読みの一覧 (dictionaries/katakana.txt の後ろに続けて読む)
-# JMdict (Electronic Dictionary Research and Development Group) のカタカナだけの読みから tools/fork/make-katakana.mjs で作成。
+# JMdict (Electronic Dictionary Research and Development Group) のカタカナだけの読みから tools/fork/make-katakana.ts で作成。
 # JMdict は Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) で公開されている: https://www.edrdg.org/edrdg/licence.html
 あああ
 あいこ

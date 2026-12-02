@@ -25,15 +25,15 @@ internal static partial class SessionFacadeTests
                     .Save(Path.Combine(directory, "config.json"));
                 using var runtime = new MeltypeRuntime(directory);
                 foreach (var word in new[] { "sudo", "repo", "no", "e", "c" })
-                foreach (var ending in new[] { "\n", " \n" })
-                {
-                    var session = new TestSession(runtime.SessionParts(new CompositionTests.FakeConverter(), null, _ => null), () => runtime.Settings.Current);
-                    var shown = word == "no" ? "の" : word;
-                    Assert.Equal(shown, Type(session, word)[^1].View?.Text, "登録語の表示: " + word);
-                    var results = Type(session, ending);
-                    Assert.Equal(ending.StartsWith(' ') ? word + " " : shown,
-                        string.Concat(results.SelectMany(r => r.Commits).Select(e => e.Text)), "登録語の確定: " + word);
-                }
+                    foreach (var ending in new[] { "\n", " \n" })
+                    {
+                        var session = new TestSession(runtime.SessionParts(new CompositionTests.FakeConverter(), null, _ => null), () => runtime.Settings.Current);
+                        var shown = word == "no" ? "の" : word;
+                        Assert.Equal(shown, Type(session, word)[^1].View?.Text, "登録語の表示: " + word);
+                        var results = Type(session, ending);
+                        Assert.Equal(ending.StartsWith(' ') ? word + " " : shown,
+                            string.Concat(results.SelectMany(r => r.Commits).Select(e => e.Text)), "登録語の確定: " + word);
+                    }
             }
 
             new Settings { LiveConversion = false }.Save(Path.Combine(directory, "config.json"));

@@ -141,8 +141,8 @@ internal static class ProtectionTests
     {
         var output = "";
         foreach (var c in text)
-        foreach (var edit in TypeOne(session, c).Commits)
-            output = output[..Math.Max(0, output.Length - edit.DeleteBefore)] + edit.Text;
+            foreach (var edit in TypeOne(session, c).Commits)
+                output = output[..Math.Max(0, output.Length - edit.DeleteBefore)] + edit.Text;
         return output;
     }
 

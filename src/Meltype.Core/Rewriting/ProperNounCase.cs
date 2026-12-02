@@ -5,11 +5,11 @@ namespace Meltype.Rewriting;
 
 /// <summary>
 /// すべて小文字で打った固有名詞の大文字・小文字 (iphone → iPhone)。書き換えるのは英語の文節 (<see cref="RewriteClauseKind.English"/>) だけ。
-/// ほかの書き換えと違い、ユーザーが元の小文字を選んで確定したら覚えて次から直さない (覚えるのは <c>CompositionLearning</c>、読むのは <see cref="RewriteContext.ProperNoun"/>)。
+/// ほかの書き換えと違い、ユーザーが元の小文字を選んで確定したら覚えて次から直さない (覚えるのは <c>CompositionLearning</c>、読むのは <see cref="TypedContext.ProperNoun"/>)。
 /// </summary>
 internal static class ProperNounCase
 {
-    public static IEnumerable<Rewrite> Propose(IReadOnlyList<RewriteClause> clauses, RewriteContext context)
+    public static IEnumerable<Rewrite> Propose(IReadOnlyList<RewriteClause> clauses, TypedContext context)
     {
         for (var i = 0; i < clauses.Count; i++)
         {
@@ -21,7 +21,7 @@ internal static class ProperNounCase
                 continue;
             else
                 recased = context.ProperNoun(clauses[i].Text);
-            if (recased is { } text) yield return new Rewrite(i, 1, text, RewriteClauseKind.English);
+            if (recased is { } text) yield return new Rewrite(i, 1, [text], RewriteClauseKind.English);
         }
     }
 
