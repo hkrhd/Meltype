@@ -63,7 +63,7 @@ internal static class KanaQualityTests
         foreach (var sentence in japanese.Distinct())
         {
             if (sentence.Any(ch => ch == 'ゔ')) continue;
-            var k = new CompositionTests.Keyboard { Kana = true };
+            var k = new TypingHarness.Keyboard { Kana = true };
             k.TypeKeys(KeysFor(sentence));
             k.Type("\n");
             if (k.Host.Document != sentence) fails.Add($"{sentence} → {k.Host.Document}");
@@ -76,12 +76,12 @@ internal static class KanaQualityTests
         foreach (var w in english)
         {
             // 表示は固有名詞辞書の登録表記 (google → Google)。大小文字を無視して比べず、登録表記と完全一致で見る。
-            var shown = CompositionTests.Detector.ProperNouns.Canonical(w) ?? w;
+            var shown = TypingHarness.Detector.ProperNouns.Canonical(w) ?? w;
             foreach (var h in heads.Take(2))
                 foreach (var t in tails.Take(2))
                 {
                     totalMixed++;
-                    var k = new CompositionTests.Keyboard { Kana = true };
+                    var k = new TypingHarness.Keyboard { Kana = true };
                     k.TypeKeys(KeysFor(h));
                     k.TypeKanaKeys(w);
                     k.TypeKeys(KeysFor(t));

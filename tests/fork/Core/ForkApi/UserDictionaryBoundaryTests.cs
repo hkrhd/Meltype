@@ -6,6 +6,8 @@ using Meltype.Config;
 using Meltype.Dictionary;
 using Meltype.Input;
 
+using static Meltype.Tests.TypingHarness;
+
 namespace Meltype.Tests;
 
 internal static partial class CompositionTests
@@ -16,7 +18,7 @@ internal static partial class CompositionTests
         // べえ → 兵衛 を登録しても、ますだとく|bee と英単語に分けていた
         var dictionary = new UserDictionary(null, builtIn: false);
         dictionary.Add("べえ", "兵衛");
-        Detector.UserDictionary = dictionary;
+        TypingHarness.Detector.UserDictionary = dictionary;
         try
         {
             var converter = new SplitConverter(new()
@@ -34,7 +36,7 @@ internal static partial class CompositionTests
         }
         finally
         {
-            Detector.UserDictionary = null;
+            TypingHarness.Detector.UserDictionary = null;
         }
     }
 }

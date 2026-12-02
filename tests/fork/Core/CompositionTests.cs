@@ -9,6 +9,8 @@ using Meltype.Engine;
 using Meltype.Input;
 using Meltype.Learning;
 
+using static Meltype.Tests.TypingHarness;
+
 namespace Meltype.Tests;
 
 /// <summary>個人フォークで追加した入力動作の回帰テスト。</summary>
