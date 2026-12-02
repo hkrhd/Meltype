@@ -877,7 +877,27 @@ public sealed class Settings
             if (profile is not null) InitializeToggleShortcuts(profile.Values, profile.Name, report);
     }
 
-    public const int CurrentVersion = 14;
+    /// <summary>v15 で既定にした Ctrl+Space。</summary>
+    private static readonly ToggleShortcut ControlSpace = new() { Key = VirtualKeys.Space, Modifiers = ShortcutModifiers.Control };
+
+    /// <summary>保存済みの切り替えキーの一覧 (プロファイル) に Ctrl+Space を足す。空の一覧と、すでに切り替えに使える一覧はそのまま。</summary>
+    private static void AddControlSpaceShortcut(JsonObject values)
+    {
+        if (values[nameof(ToggleShortcuts)] is not JsonArray { Count: > 0 }) return;
+        try
+        {
+            var shortcuts = values[nameof(ToggleShortcuts)]!.Deserialize(SettingsJsonContext.Default.ListToggleShortcut);
+            if (shortcuts is not { Count: > 0 } || shortcuts.Any(s => s is not null && s.Overlaps(ControlSpace))) return;
+            shortcuts.Add(ControlSpace);
+            values[nameof(ToggleShortcuts)] = JsonSerializer.SerializeToNode(shortcuts, SettingsJsonContext.Default.ListToggleShortcut);
+        }
+        catch (JsonException)
+        {
+            // 壊れた一覧は、このあとの Normalize で除外する (ここでは足さない)。
+        }
+    }
+
+    public const int CurrentVersion = 15;
 
     /// <summary>このアプリの確定した文字の入れ方 (<see cref="AppRule.Commit"/>)。アプリ別設定に無ければ自動。</summary>
     public CommitMethod CommitMethodFor(string? processName) => FindRule(processName)?.Commit ?? CommitMethod.Auto;
@@ -1096,6 +1116,15 @@ public sealed class Settings
         // v11: GitHubIssueCandidates を消した。プロファイルの値にも効くよう、読み込む前の JSON で移す (MigrateToV11)。
         // v13: ShowTypedKeys (真偽値) を TypedKeys (選択肢) にした。読み込む前の JSON で移す (MigrateToV13)。
         // v14: コード入力のコメントの記号を 1 つずつ ON / OFF にする設定を足した。既定は今までの動きと同じすべて ON なので、移す値は無い。
+        if (SettingsVersion < 15)
+        {
+            // v15: Ctrl+Space を既定の入力モード切り替えキーにした。保存済みの一覧が空でなければ、一度だけ足す
+            // (空の一覧は、すべての切り替えキーを消した人の意図を残す)。
+            if (ToggleShortcuts is { Count: > 0 } shortcuts && !shortcuts.Any(s => s is not null && s.Overlaps(ControlSpace)))
+                shortcuts.Add(ControlSpace);
+            foreach (var profile in Profiles ?? [])
+                if (profile?.Values is { } values) AddControlSpaceShortcut(values);
+        }
         SettingsVersion = CurrentVersion;
         return true;
     }

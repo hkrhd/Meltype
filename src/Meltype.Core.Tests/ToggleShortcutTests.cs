@@ -388,7 +388,7 @@ internal static class ToggleShortcutTests
             Assert.Equal(0, Settings.Load(path).EffectiveToggleShortcuts.Count, "旧ファイルの OFF を維持");
             Assert.Equal(0, Settings.Load(path).EffectiveToggleShortcuts.Count, "移行保存後も OFF を維持");
             File.WriteAllText(path, "{\"SettingsVersion\":5,\"HankakuTogglesKeyboard\":true}");
-            Assert.Equal(2, Settings.Load(path).EffectiveToggleShortcuts.Count, "旧ファイルの ON は初期登録へ移行");
+            Assert.Equal(3, Settings.Load(path).EffectiveToggleShortcuts.Count, "旧ファイルの ON は初期登録へ移行");
             File.WriteAllText(path, "{\"SettingsVersion\":5,\"HankakuTogglesKeyboard\":true,\"ToggleShortcuts\":[]}");
             Assert.Equal(0, Settings.Load(path).EffectiveToggleShortcuts.Count, "保存済みの空の一覧を優先");
             File.WriteAllText(path, "{\"SettingsVersion\":5,\"HankakuTogglesKeyboard\":false,\"ToggleShortcuts\":[{\"Key\":32,\"Modifiers\":2}]}");
@@ -480,14 +480,14 @@ internal static class ToggleShortcutTests
             var settings = new Settings { SettingsVersion = 5, LegacyHankaku = enabled };
             settings.Profiles.Add(new SettingsProfile { Name = "旧", Values = new JsonObject { ["HankakuTogglesKeyboard"] = enabled } });
             Assert.True(settings.Migrate(), "v6 に移行");
-            Assert.Equal(enabled ? 2 : 0, settings.Normalize().EffectiveToggleShortcuts.Count, "通常設定の ON/OFF を維持");
+            Assert.Equal(enabled ? 3 : 0, settings.Normalize().EffectiveToggleShortcuts.Count, "通常設定の ON/OFF を維持");
             Assert.True(settings.LegacyHankaku is null, "移行後は旧値を破棄");
             Assert.True(!settings.ToJson().Contains("HankakuTogglesKeyboard"), "旧項目は保存しない");
-            Assert.Equal(enabled ? 2 : 0, settings.SwitchProfile("旧").EffectiveToggleShortcuts.Count, "旧設定の ON/OFF を維持");
+            Assert.Equal(enabled ? 3 : 0, settings.SwitchProfile("旧").EffectiveToggleShortcuts.Count, "旧設定の ON/OFF を維持");
             Assert.True(!settings.Profiles.Single(p => p.Name == "旧").Values!.ContainsKey("HankakuTogglesKeyboard"), "旧項目を削除");
             Assert.True(!settings.Migrate(), "移行は一度だけ");
             var file = new JsonObject { ["format"] = "meltype-profile", ["name"] = "旧", ["values"] = new JsonObject { ["HankakuTogglesKeyboard"] = enabled } };
-            Assert.Equal(enabled ? 2 : 0, settings.ImportProfile(file.ToJsonString())!.EffectiveToggleShortcuts.Count, "旧インポートの ON/OFF を維持");
+            Assert.Equal(enabled ? 3 : 0, settings.ImportProfile(file.ToJsonString())!.EffectiveToggleShortcuts.Count, "旧インポートの ON/OFF を維持");
         }
         var empty = new Settings { SettingsVersion = 5, ToggleShortcuts = [] };
         empty.Profiles.Add(new SettingsProfile { Name = "空", Values = new JsonObject { ["ToggleShortcuts"] = new JsonArray() } });
@@ -541,9 +541,11 @@ internal static class ToggleShortcutTests
                 {"SettingsVersion":6,"ToggleShortcuts":[],"ToggleKeyboardShortcuts":"Shift+Space"}
                 """);
             var settings = Settings.Load(path);
-            Assert.Equal(1, settings.EffectiveToggleShortcuts.Count, "旧設定の Shift+Space を残す");
+            Assert.Equal(2, settings.EffectiveToggleShortcuts.Count, "旧設定の Shift+Space と既定の Ctrl+Space を残す");
             Assert.Equal(VirtualKeys.Space, settings.EffectiveToggleShortcuts[0].Key);
             Assert.Equal(ShortcutModifiers.Shift, settings.EffectiveToggleShortcuts[0].Modifiers);
+            Assert.True(settings.EffectiveToggleShortcuts.Any(b => b.Key == VirtualKeys.Space && b.Modifiers == ShortcutModifiers.Control),
+                "保存済みの一覧に Ctrl+Space を足す");
             Assert.Equal(0, Meltype.Diagnostics.ShortcutExclusions.Drain().Length, "除外しない");
         }
         finally

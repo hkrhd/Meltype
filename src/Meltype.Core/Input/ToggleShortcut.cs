@@ -101,5 +101,6 @@ public sealed record ToggleShortcut
     [
         new() { Key = Hankaku },
         new() { Key = Grave, Modifiers = ShortcutModifiers.Alt },
+        new() { Key = VirtualKeys.Space, Modifiers = ShortcutModifiers.Control },
     ];
 }
