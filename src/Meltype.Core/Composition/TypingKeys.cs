@@ -71,7 +71,7 @@ internal static class TypingKeys
             case VirtualKeys.Space when CompositionText.Raw(CompositionText.Read(input.Text, env)) is { Length: > 0 } marker &&
                                         marker[0] is '#' or '-' or '~' or '+' or '&' && marker.All(c => c == marker[0]):
                 // 同じ記号だけの入力 (# ・ - ・ ~ ・ + ・ &) は、変換せずに半角の記号と空白で確定する。
-                state.Correctable.Clear();
+                CompositionLifecycle.ForgetCorrectable(state);
                 CompositionCommit.CommitText(state, env, ComposedText.English(marker + " "), english: false, preserveText: true, rule: "Space: 記号だけなので打ったまま");
                 return;
             case VirtualKeys.Space when state.Shift:

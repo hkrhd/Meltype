@@ -27,7 +27,7 @@ internal static class KeyStrokes
     internal static void PassKey(CompositionState state, CompositionEnv env)
     {
         state.LastImmediateSymbol = null;
-        state.Correctable.Clear();
+        CompositionLifecycle.ForgetCorrectable(state);
         CompositionOutput.PassCurrent(env);
     }
 }
