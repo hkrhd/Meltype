@@ -22,4 +22,4 @@ node tools/check-dictionaries.ts        # 辞書を変更したとき
 ```
 
 - 初回は Mozc の変換ヘルパーのビルドに1時間ほどかかる。`native/mozc/` と `native/zenzai/zenzai.env` が同じなら、別の作業コピーの `native/mozc/bin/linux/`・`native/zenzai/bin/`・`native/zenzai/cache/*.gguf` をコピーして使える。
-- Windows・Swift 固有の検証は配布の実行で行う。
+- Windows・Swift 固有の検証は配布の実行で行う。WSL の作業コピーなら、Windows 側のフォルダ（例 `C:\ws\meltype`）へミラーして Windows の `dotnet` でビルド・テストもできる（`\\wsl.localhost` 越しのビルドは遅いのでしない）。編集は WSL 側だけで行う。
