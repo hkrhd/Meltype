@@ -8,7 +8,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 app="$root/build-check/local-app"
-runner="$root/tests/fork/LocalChecks/bin/Release/net10.0/Meltype.LocalChecks.dll"
+runner="$root/tests/fork/LocalChecks/bin/Release/net11.0/Meltype.LocalChecks.dll"
 
 prepare_engine() {
     # shellcheck source=../../native/zenzai/zenzai.env

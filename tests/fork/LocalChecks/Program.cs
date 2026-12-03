@@ -138,9 +138,10 @@ int Predictions()
     Check("英語補完: クリックで確定", clicked?["result"]?["view"] is null && document.Text == Items(again).FirstOrDefault());
     document.Text = "";
     var single = document.Type("decision")?["result"]?["view"];
-    Check("英語補完: 1件の候補も取得", Items(single).SequenceEqual(["decisions"]));
+    // upstream が英単語の一覧を広げた (5442158b) ので、decision の続きは decisions だけではない。
+    Check("英語補完: 候補に decisions を含む", Items(single).Contains("decisions"));
     document.Type("\t\n");
-    Check("英語補完: 1件の候補も確定", document.Text == "decisions");
+    Check("英語補完: 先頭の候補を確定", document.Text == "decisions");
     return failures == 0 ? 0 : 1;
 }
 

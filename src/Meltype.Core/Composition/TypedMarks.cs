@@ -12,7 +12,7 @@ internal enum MarkRole
     /// <summary>小数点・桁区切り (1.5、1,000)。</summary>
     Number,
 
-    /// <summary>3 つ以上続けて打った (...)。</summary>
+    /// <summary>3 つ以上続けて打った (... ,,,,)。打ったまま入り、句読点 (。。。 、、、、) は変換の候補に出す (RepeatedPeriodsConversion)。</summary>
     Ellipsis,
 
     /// <summary>英数字の名前の中の . (tetr.io)。</summary>
@@ -41,8 +41,8 @@ internal static class TypedMarks
 
     private static string Text(MarkRole role, string raw) => role switch
     {
-        MarkRole.Number or MarkRole.Name => raw,
-        MarkRole.Ellipsis => ".",
+        // 続けた , は打ったまま (#2698: ,,,, が .... になっていた)
+        MarkRole.Number or MarkRole.Name or MarkRole.Ellipsis => raw,
         // 読みでは設定によらず 、 。 (設定の句読点は文字列にするときに当てる)
         MarkRole.Punctuation => raw == "," ? "、" : "。",
         _ => throw new InvalidOperationException($"不明な MarkRole: {role}"),
@@ -51,6 +51,14 @@ internal static class TypedMarks
     private static MarkRole RoleOf(TextReading state, TextEnv env, int i)
     {
         var units = state.Units;
+        // 3 つ以上続けて打った , は打ったまま (#2698)。句読点は RepeatedPeriodsConversion が候補に出す。
+        if (units[i].Raw == ",")
+        {
+            var (start, end) = (i, i + 1);
+            while (start > 0 && IsMark(units[start - 1])) start--;
+            while (end < units.Count && IsMark(units[end])) end++;
+            if (end - start >= 3) return MarkRole.Ellipsis;
+        }
         var next = NextChar(state, i);
         if (i > 0 && units[i - 1].Raw is [var previous] && char.IsAsciiDigit(previous))
         {

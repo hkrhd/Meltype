@@ -466,18 +466,6 @@ internal static partial class CompositionText
                 return;
             }
         }
-        // 読点を 3 つ続けたら ... にする (、、、 → ...)。句点キーの入力済みの幅は変えない。
-        if (c == ',')
-        {
-            var run = 0;
-            while (run < state.Units.Count && state.Units[^(run + 1)].Raw is "," or "." && state.Units[^(run + 1)].Kana != "。") run++;
-            if (run >= 2)
-            {
-                for (var k = state.Units.Count - run; k < state.Units.Count; k++) state.Units[k] = state.Units[k] with { Kana = "." };
-                state.Units.Add(new CompositionUnit(".", c.ToString()));
-                return;
-            }
-        }
         state.Units.Add(new CompositionUnit(CompositionText.Symbol(c).ToString(), c.ToString()));
     }
 
