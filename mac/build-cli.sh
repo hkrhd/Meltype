@@ -107,7 +107,8 @@ if [[ $test_core -eq 1 ]]; then
     need dotnet
     # CI では Core テストを Windows ジョブで回すので、Mac では飛ばす (SKIP_CORE_TESTS=1。手元では今までどおり流す)。
     if [[ "${SKIP_CORE_TESTS:-0}" != 1 ]]; then
-        dotnet run --project "$root/src/Meltype.Core.Tests"
+        # dotnet test は、カレントディレクトリから探す global.json でテストの実行方法 (Microsoft.Testing.Platform) を決める
+        (cd "$root" && dotnet test --project src/Meltype.Core.Tests)
     fi
     # XCTest は単体の Command Line Tools に含まれない。インストール済みの
     # Xcode をこのプロセスだけで選択し、システム全体の xcode-select は変更しない。

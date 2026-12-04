@@ -46,14 +46,18 @@ inputs() {
 
 case "${1:-}" in
     --core)
-        dotnet run --project "$root/src/Meltype.Core.Tests" -c Release -- "${@:2}"
+        if [[ -n "${2:-}" ]]; then
+            dotnet test --project "$root/src/Meltype.Core.Tests" -c Release --filter-method "*$2*"
+        else
+            dotnet test --project "$root/src/Meltype.Core.Tests" -c Release
+        fi
         ;;
     --inputs)
         prepare_engine
         inputs "$2"
         ;;
     "")
-        dotnet run --project "$root/src/Meltype.Core.Tests" -c Release
+        dotnet test --project "$root/src/Meltype.Core.Tests" -c Release
         prepare_engine
         # check-inputs.sh には、Mac アプリの代わりに同じ --check-* を受け付けるランナーを渡す
         wrapper="$app/meltype"

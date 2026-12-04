@@ -6,13 +6,13 @@ using Meltype.Config;
 using Meltype.Dictionary;
 using Meltype.Input;
 
-using static Meltype.Tests.TypingHarness;
+using static Meltype.DevTools.TypingHarness;
 
 namespace Meltype.Tests;
 
-internal static partial class CompositionTests
+public static partial class CompositionTests
 {
-    [Test]
+    [Fact]
     public static void Fork_UserDictionary_HyoueAfterJapanese()
     {
         // べえ → 兵衛 を登録しても、ますだとく|bee と英単語に分けていた

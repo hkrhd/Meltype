@@ -8,9 +8,9 @@ using Meltype.Input;
 
 namespace Meltype.Tests;
 
-internal static partial class SessionFacadeTests
+public static partial class SessionFacadeTests
 {
-    [Test]
+    [Fact]
     public static void Fork_UserEnglishDictionary_StandaloneWordsStayEnglish()
     {
         var directory = Path.Combine(Path.GetTempPath(), "meltype-user-english-" + Guid.NewGuid().ToString("N"));

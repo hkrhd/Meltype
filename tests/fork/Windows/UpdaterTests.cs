@@ -10,9 +10,9 @@ using System.Text.Json;
 namespace Meltype.Tests;
 
 /// <summary>このフォークのリリースからの Windows 版の自動更新。</summary>
-internal static class ForkUpdaterTests
+public static class ForkUpdaterTests
 {
-    [Test]
+    [Fact]
     public static void Fork_Updater_ComparesBuildNumbers()
     {
         Assert.True(Updater.IsNewer("1.6.1-pre.1.hkrhd.2913.gbbb", "1.6.0-hkrhd.2912.gaaa"), "upstream のプレリリースを土台にした次のビルド");
@@ -20,7 +20,7 @@ internal static class ForkUpdaterTests
         Assert.True(!Updater.IsNewer("1.6.0-hkrhd.2912.gaaa", "1.6.0-hkrhd.2912.gaaa.dirty"), "手元で作った同じビルド");
     }
 
-    [Test]
+    [Fact]
     public static void Fork_UpdateScript_DownloadsNewestPublishedWindowsBuild()
     {
         var root = Path.Combine(Path.GetTempPath(), "meltype-fork-update-" + Guid.NewGuid().ToString("N"));

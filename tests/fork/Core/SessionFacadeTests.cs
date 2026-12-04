@@ -10,9 +10,9 @@ using Meltype.Learning;
 namespace Meltype.Tests;
 
 /// <summary>個人フォークで追加した入力動作の回帰テスト。</summary>
-internal static partial class SessionFacadeTests
+public static partial class SessionFacadeTests
 {
-    [Test]
+    [Fact]
     public static void Fork_EnglishPredictions_StartAtThreeLettersWithoutChangingTypedText()
     {
         foreach (var before in new[] { "", "I made " })
@@ -40,7 +40,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_EnglishPredictions_RefreshAndRespectSettings()
     {
         var session = new TestSession(() => new Settings { PredictiveCandidates = true },
@@ -65,7 +65,7 @@ internal static partial class SessionFacadeTests
         Assert.True(Type(direct, "dec").All(r => !r.Consumed && r.View is null), "直接入力はアプリへ渡す");
     }
 
-    [Test]
+    [Fact]
     public static void Fork_ShortEnglishWord_KeepsSupportedJapaneseTail()
     {
         foreach (var live in new[] { false, true })
@@ -89,7 +89,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_ShortEnglishWord_RespectsEnglishEvidence()
     {
         foreach (var live in new[] { false, true })
@@ -112,7 +112,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_LearnedReadableWords_KeepJapaneseInJapaneseContext()
     {
         foreach (var live in new[] { false, true })
@@ -141,7 +141,7 @@ internal static partial class SessionFacadeTests
                 }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_LearnedReadableWords_PreserveClearEnglishAndEnglishContext()
     {
         foreach (var live in new[] { false, true })
@@ -173,7 +173,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_CommittedEnglish_KeepsFollowingParticlesJapaneseDespiteLearning()
     {
         foreach (var learned in new bool?[] { null, false, true })
@@ -193,7 +193,7 @@ internal static partial class SessionFacadeTests
                     }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_HyphenRules_StayAsciiDuringTypingConversionAndCommit()
     {
         foreach (var live in new[] { false, true })
@@ -218,7 +218,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("こーひー", Type(japanese, "ko-hi-")[^1].View?.Text, "通常の長音入力は維持する");
     }
 
-    [Test]
+    [Fact]
     public static void Fork_SymbolMarkers_SpaceCommitsAsciiWithoutConversion()
     {
         foreach (var marker in new[] { "#", "##", "###", "####", "#####", "######", "-", "--", "---", "~", "~~~", "+", "++", "&", "&&" })
@@ -243,7 +243,7 @@ internal static partial class SessionFacadeTests
             "単語中の長音は日本語の変換・確定に使う");
     }
 
-    [Test]
+    [Fact]
     public static void Fork_TildeBeforeSlash_StaysAscii()
     {
         foreach (var live in new[] { false, true })
@@ -259,7 +259,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_LiteralSymbols_StayAsciiThroughConversion()
     {
         foreach (var symbol in "$\"`_/")
@@ -296,7 +296,7 @@ internal static partial class SessionFacadeTests
                     }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_LiteralSymbols_WhenIdleCommitImmediately()
     {
         foreach (var symbols in new[] { "$", "\"", "`", "_", "/", "$$", "\"\"", "```", "__", "//" })
@@ -319,7 +319,7 @@ internal static partial class SessionFacadeTests
                 }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_Period_DirectAndCodeInputStayAscii()
     {
         var direct = Create();

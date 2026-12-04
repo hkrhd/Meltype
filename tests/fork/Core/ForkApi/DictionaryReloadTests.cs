@@ -8,9 +8,9 @@ using Meltype.Input;
 
 namespace Meltype.Tests;
 
-internal static partial class SessionFacadeTests
+public static partial class SessionFacadeTests
 {
-    [Test]
+    [Fact]
     public static void Fork_DictionaryReload_UpdatesRunningProcessAndPreservesCompositionAndLearning()
     {
         var directory = Path.Combine(Path.GetTempPath(), "meltype-dictionary-reload-" + Guid.NewGuid().ToString("N"));

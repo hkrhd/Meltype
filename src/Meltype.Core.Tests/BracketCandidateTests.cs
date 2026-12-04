@@ -11,7 +11,7 @@ using Meltype.Learning;
 
 namespace Meltype.Tests;
 
-internal static class BracketCandidateTests
+public static class BracketCandidateTests
 {
     // 仕様の入力別一覧。片括弧も同じ側だけを同じ順序で出す。
     private static readonly (string Input, string Order)[] Cases =
@@ -33,7 +33,7 @@ internal static class BracketCandidateTests
         ("<>", "<> ＜＞ 〈〉 《》"),
     ];
 
-    [Test]
+    [Fact]
     public static void Brackets_AllShapesKeepTheirFamilyAndOrder()
     {
         foreach (var (input, order) in Cases)
@@ -50,7 +50,7 @@ internal static class BracketCandidateTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_WidthNotesFollowTheCandidateAfterReordering()
     {
         // 全候補の注記表は複製せず、幅の異なる入力で先頭が変わっても注記が追従することを確かめる。
@@ -68,14 +68,14 @@ internal static class BracketCandidateTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_OnlySingleOrEmptyMatchedPairsAreSpecial()
     {
         foreach (var input in new[] { "", "「文」", "(abc)", "文「」", "「 」", " 「」", "「」 ", "「)", "［」", ")(", "「」()", "「『』」", "((", "\"", "”" })
             Assert.True(BracketCandidates.For(input) is null, input);
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_EmptyQuotePairsOfferQuotePairs()
     {
         // 引用符は組 ('') だけを括弧と同じく組の候補にする (片方だけは開きと閉じが分からないので対象外)。
@@ -89,7 +89,7 @@ internal static class BracketCandidateTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Issue870_SpaceAndTabIncludeTheClosingBracket()
     {
         // `>` の単独 Space は Markdown の引用の確定 `> ` (#1301) のため対象外。
@@ -114,7 +114,7 @@ internal static class BracketCandidateTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_ZInputUsesDisplayedBrackets()
     {
         // Raw の z 記号入力ではなく、表示上の片括弧・ペアから専用候補を作る。
@@ -131,7 +131,7 @@ internal static class BracketCandidateTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_FullWidthSettingAndKanaInputAreRespected()
     {
         var full = new TypingHarness.Keyboard { FullWidthParentheses = true };
@@ -141,10 +141,10 @@ internal static class BracketCandidateTests
         kana.TypeKeys((0xDB, true), (0xDD, true));
         kana.Press(VirtualKeys.Space);
         Assert.Equal("「」", kana.Host.View!.Text);
-        Assert.Equal(1, kana.Host.View.Clauses!.Count);
+        Assert.Single(kana.Host.View.Clauses!);
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_TabCyclesOnlyWithinItsFamily()
     {
         var k = new TypingHarness.Keyboard(tabConversion: true);
@@ -166,7 +166,7 @@ internal static class BracketCandidateTests
         Assert.True(disabled.Host.View?.Converting != true, "Tab変換無効なら変換を始めない");
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_CannotResizeAndCancellationRestoresInput()
     {
         var k = new TypingHarness.Keyboard { SquareBrackets = true };
@@ -175,7 +175,7 @@ internal static class BracketCandidateTests
         k.Press(VirtualKeys.Left);
         k.Press(VirtualKeys.Right);
         k.Key(VirtualKeys.LShift, up: true);
-        Assert.Equal(1, k.Host.View!.Clauses!.Count);
+        Assert.Single(k.Host.View!.Clauses!);
         Assert.Equal("［］", k.Host.View.Text);
         k.SelectCandidate(2);
         Assert.Equal("「」", k.Host.View.Text);
@@ -185,7 +185,7 @@ internal static class BracketCandidateTests
         Assert.Equal("", k.Host.Document);
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_ContinueAfterConversionRestoresSelectionWithoutReordering()
     {
         foreach (var full in new[] { false, true })
@@ -217,7 +217,7 @@ internal static class BracketCandidateTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_ContinuedTypingShowsTheReadingLikeOtherConversions()
     {
         // 続けて打つと表示は入力に戻り、選んだ形は再変換のときだけ復元する (ContinueAfterConversion の既存仕様)。
@@ -233,7 +233,7 @@ internal static class BracketCandidateTests
         Assert.Equal(shown, k.Host.Document);
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_SessionContinuesTypingWithoutCommittingAndRestoresSelection()
     {
         var session = new TestSession(() => new Settings { ContinueAfterConversion = true, LiveConversion = true });
@@ -244,7 +244,7 @@ internal static class BracketCandidateTests
         var selected = session.HandleKey(VirtualKeys.Space, null, false, false, false, false);
         Assert.Equal("【】", selected.View!.Text);
         var continued = session.HandleKey('A', 'a', false, false, false, false);
-        Assert.Equal(0, continued.Commits.Count);
+        Assert.Empty(continued.Commits);
         Assert.True(!continued.View!.Text.Contains('【'), continued.View.Text);
         session.HandleKey(VirtualKeys.Back, null, false, false, false, false);
         var restored = session.HandleKey(VirtualKeys.Space, null, false, false, false, false).View!;
@@ -265,7 +265,7 @@ internal static class BracketCandidateTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_DoNotCallConvertersOrReadOrWriteLearning()
     {
         var history = new ConversionHistory(null);
@@ -293,7 +293,7 @@ internal static class BracketCandidateTests
         Assert.Equal(0, moreCalls, "表示や候補送りでも外部候補を追加しない");
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_TextAndMismatchesStillUseTheEngine()
     {
         foreach (var input in new[] { "[ka]", "(ka)", "[z[z]]" })
@@ -315,7 +315,7 @@ internal static class BracketCandidateTests
         Assert.True(direct.Host.View?.Converting != true, "直接入力を変換しない");
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_SessionJsonAndClicksKeepNotesOutOfCommits()
     {
         var session = new TestSession(() => new Settings { TabConversion = true });
@@ -335,7 +335,7 @@ internal static class BracketCandidateTests
         Assert.Equal("｢｣", string.Concat(committed.Commits.Select(c => c.Text)));
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_CursorIntoBracketsKeepsTheExistingPairs()
     {
         foreach (var raw in new[] { "[]", "()", "{}", "<>" })
@@ -360,7 +360,7 @@ internal static class BracketCandidateTests
         Assert.True(!single.Host.Events.Contains("down:25"), "片括弧ではカーソルを戻さない");
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_ClosingMatchesUnclosedOpenerInSameGroup()
     {
         var cases = new (string Preceding, string Typed, string ExpectedFirst, CandidateNote ExpectedNote)[]
@@ -390,7 +390,7 @@ internal static class BracketCandidateTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_ClosingTracksNestingLineBreakAndGroupBoundaries()
     {
         Assert.Equal("」", BracketCandidates.For("」", "【「文")!.Candidates[0]);
@@ -408,7 +408,7 @@ internal static class BracketCandidateTests
         Assert.Equal("「」", BracketCandidates.For("「」", "【文")!.Candidates[0]);
     }
 
-    [Test]
+    [Fact]
     public static void Brackets_SpaceAndTabPreferMatchingClosingBracket()
     {
         foreach (var tab in new[] { false, true })

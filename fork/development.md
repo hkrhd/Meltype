@@ -17,7 +17,7 @@ git push origin HEAD:refs/heads/request/<作業名>
 使い方は `tests/fork/local-check.sh` の冒頭。ほかに:
 
 ```sh
-dotnet run --project src/Meltype.Core.Tests -- --repro kyouhagoogle enter  # 1つの入力を追う
+dotnet run --project src/Meltype.Core.DevTools -- --repro kyouhagoogle enter  # 1つの入力を追う
 node tools/check-dictionaries.ts        # 辞書を変更したとき
 ```
 

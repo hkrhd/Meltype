@@ -8,7 +8,7 @@ upstream の更新はユーザーのホスト（sys）が2時間おきに確認�
 2. **マージ**: `jj new fork_by_hkrhd main@upstream` で2親のマージコミットを作り、競合を解く。squash で履歴を圧縮しない。
    - フォークの実装は upstream の新しい構造に移す。
    - 要件が矛盾すればフォークを優先。upstream で増えた Actions は `.github/disabled-workflows/` へ移す。upstream の `README.md`・`AGENTS.md` はフォークの内容で上書きし、`docs/` は upstream のまま取り込む。
-   - 競合を解く間は Core のテスト（`dotnet run --project src/Meltype.Core.Tests -c Release`）で確かめる。
+   - 競合を解く間は Core のテスト（`dotnet test --project src/Meltype.Core.Tests -c Release`）で確かめる。
 3. **upstream 単体の検証**: `tests/fork/upstream-check.sh` で、`main@upstream` に作業コピーのフォークの Core テスト（`tests/fork/Core/ForkApi/` を除く）を載せて実行し、テストごとの合否を記録する。コンパイルできないテストはフォークにしかない API を使っているので `ForkApi/` へ移す（期待値は変えない）。
    - 合格したテストごとに、そのテストを足したフォークのコミットの実装側の変更をマージコミットから外し、Core テストを実行する。全テストに合格すれば外したまま（upstream が解決済み）。不合格なら戻し、手順5で残した理由を書く。
 4. **検証**: `tests/fork/local-check.sh` の一式に合格するまで原因を特定して直す。無関係な箇所を推測で変えない。取り込みでは Actions を回さない。sys の定期実行から頼まれたときは、合格したら依頼文の合格記録ファイルに「検証した `fork_by_hkrhd` のコミットID ログのパス」を1行で書く（定期実行の完了確認に使う）。

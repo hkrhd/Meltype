@@ -13,7 +13,7 @@ using Meltype.Learning;
 namespace Meltype.Tests;
 
 /// <summary>Mac 版・Linux 版のように、キーを 1 つずつ <see cref="Ime.ImeHost"/> に渡し、使ったかをその場で受け取るテスト。</summary>
-internal static partial class SessionFacadeTests
+public static partial class SessionFacadeTests
 {
     private static TestSession Create() => new(() => new Settings { LiveConversion = false });
 
@@ -82,7 +82,7 @@ internal static partial class SessionFacadeTests
         return (vk, ch, char.IsAsciiLetterUpper(c) || c is '(' or ')' or '{' or '}');
     }
 
-    [Test]
+    [Fact]
     public static void Issue1581_BracketCommitConsumesEnter()
     {
         foreach (var enabled in new[] { false, true })
@@ -112,7 +112,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Issue1581_CaretBackFollowsTheSelectedPair()
     {
         foreach (var raw in new[] { "[]", "()", "{}" })
@@ -133,7 +133,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Issue1581_BracketCandidateCommitCanStartTheNextComposition()
     {
         foreach (var enabled in new[] { false, true })
@@ -148,7 +148,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Issue1581_NonPairsDoNotRequestCaretMovement()
     {
         foreach (var raw in new[] { "[", "[a]", "abc" })
@@ -161,7 +161,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Issue1581_CommitPendingReturnsTheCaretRequestWithoutPassingAKey()
     {
         foreach (var full in new[] { false, true })
@@ -176,7 +176,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void MacMixedInputRegression()
     {
         foreach (var (input, expected) in new[] {
@@ -207,7 +207,7 @@ internal static partial class SessionFacadeTests
     }
 
     /// <summary>長い URL の直後に打った英字を、URL の途中の / から始まる /command の名前とみなさない (#2199)。</summary>
-    [Test]
+    [Fact]
     public static void Issue2199_RomajiAfterLongUrlComposes()
     {
         foreach (var url in new[] { "https://github.com/yksr-melt/Meltype/issues/2199", "https://github.com/Meltype" })
@@ -219,7 +219,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Romaji_ComposesAndEnterCommits()
     {
         var session = Create();
@@ -232,7 +232,7 @@ internal static partial class SessionFacadeTests
         Assert.True(enter.View is null, "確定したら変換ボックスを閉じる");
     }
 
-    [Test]
+    [Fact]
     public static void MacOperationKeysCommitAndPassThroughWithoutInsertingFunctionCharacters()
     {
         foreach (var vk in new[] { 0x2E, 0x0C, 0x70, 0x71, 0x72, 0x73, 0x74, 0x7A, 0x7B, 0x7C, 0x7D, 0x7E, 0x7F, 0x80, 0x81, 0x82, 0x83 })
@@ -251,7 +251,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CtrlEnterDuringCompositionCommitsWithoutSending()
     {
         // 変換中の Ctrl+Enter (送信のショートカット) は確定だけ行い、キーはアプリへ渡さない。
@@ -269,7 +269,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal(0, again.Commits.Count, "確定後の Ctrl+Enter は何も確定しない");
     }
 
-    [Test]
+    [Fact]
     public static void EnglishWord_SpaceCommitsWithSpace()
     {
         var session = Create();
@@ -277,7 +277,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("Google ", results[^1].Commits.Single().Text);
     }
 
-    [Test]
+    [Fact]
     public static void TsfDirectMode_RomajiDetectionSwitchesToJapaneseWithoutReplayingLastKey()
     {
         var settings = new Settings { DirectModeAutoDetect = true };
@@ -297,7 +297,7 @@ internal static partial class SessionFacadeTests
         Assert.True(!session.Direct, "英数状態を日本語入力に切り替える");
     }
 
-    [Test]
+    [Fact]
     public static void TsfDirectMode_RomajiDetectionCanBeDisabled()
     {
         var settings = new Settings { DirectModeAutoDetect = false };
@@ -313,7 +313,7 @@ internal static partial class SessionFacadeTests
         Assert.True(session.Direct, "英数状態を維持する");
     }
 
-    [Test]
+    [Fact]
     public static void TsfDirectMode_ManualJapaneseToggleResumesNormalComposition()
     {
         var settings = new Settings { DirectModeAutoDetect = true };
@@ -333,7 +333,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("あい", japanese[^1].View?.Text, "古い判定中の英字が後から英語判定されない");
     }
 
-    [Test]
+    [Fact]
     public static void TsfDirectMode_ResumesDetectionAfterUnsentEnglishWordBoundary()
     {
         var settings = new Settings { DirectModeAutoDetect = true };
@@ -356,7 +356,7 @@ internal static partial class SessionFacadeTests
         Assert.True(!session.Direct, "ローマ字の語は日本語入力に切り替える");
     }
 
-    [Test]
+    [Fact]
     public static void TsfDirectMode_StopsCheckingAfterIdleTimeout()
     {
         var settings = new Settings { DirectModeAutoDetect = true };
@@ -374,7 +374,7 @@ internal static partial class SessionFacadeTests
         Assert.True(session.Direct, "英数状態を維持する");
     }
 
-    [Test]
+    [Fact]
     public static void TsfDirectMode_HyphenatedRomajiDeletesExactReplayedText()
     {
         var settings = new Settings { DirectModeAutoDetect = true };
@@ -394,7 +394,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void TsfDirectMode_CaretMoveDropsHeldTextAndReplayHistory()
     {
         var settings = new Settings { DirectModeAutoDetect = true };
@@ -414,7 +414,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("w", result.Commits.Single().Expect, "移動前に判定中だった文字を照合対象に含めない");
     }
 
-    [Test]
+    [Fact]
     public static void TsfDirectMode_EmptyCaretAfterEnglishWordRestartsDetection()
     {
         var settings = new Settings { DirectModeAutoDetect = true };
@@ -435,7 +435,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("か", result.View?.Text, "日本語の変換中に切り替わる");
     }
 
-    [Test]
+    [Fact]
     public static void KeysOutsideComposition_GoToTheApp()
     {
         var session = Create();
@@ -446,7 +446,7 @@ internal static partial class SessionFacadeTests
         Assert.True(!Type(session, "a")[0].Consumed, "英数 (直接入力) ならすべてアプリへ");
     }
 
-    [Test]
+    [Fact]
     public static void NavigationKeysWithoutCharacters_CommitAndPassThrough()
     {
         foreach (var vk in new[] { 0x21, 0x22, 0x23, 0x24 }) // Page Up, Page Down, End, Home
@@ -461,7 +461,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void AutoCorrect_ReplacesPreviousWord()
     {
         // i を確定したあと、want で英文と分かったら i を確定し直す (前の文字を消して入れ直す)
@@ -472,7 +472,7 @@ internal static partial class SessionFacadeTests
         Assert.True(results.SelectMany(r => r.Commits).Any(c => c.DeleteBefore > 0), "前の語を確定し直す");
     }
 
-    [Test]
+    [Fact]
     public static void AutoCorrect_TellsWhatToDelete()
     {
         // 確定し直すときは、消す文字 (前に確定した文字) も渡す。DLL は入力欄の文字が同じときだけ消す
@@ -492,7 +492,7 @@ internal static partial class SessionFacadeTests
         Assert.True(new SessionResult(true, [correction], null).ToJson().Contains("\"currentWord\":\"want \""), "JSON にも入れる");
     }
 
-    [Test]
+    [Fact]
     public static void Predictions_SentToNativeSide()
     {
         // Meltype IME の DLL も予測変換の候補の一覧を出せるように、候補と Tab で選んでいる候補を JSON に入れる
@@ -522,7 +522,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal(Guide("←→ 文節　Space/↓ 候補　1〜9 選択　Shift+←→ 区切り　Enter 確定　Esc 戻る"), converting.Hint);
     }
 
-    [Test]
+    [Fact]
     public static void SelectPrediction_Commits()
     {
         // Meltype IME の候補の一覧で予測変換の候補をクリックしたら、その候補を確定する
@@ -535,7 +535,7 @@ internal static partial class SessionFacadeTests
         Assert.True(session.SelectCandidate(0).Commits.Count == 0, "打っていないときは何もしない");
     }
 
-    [Test]
+    [Fact]
     public static void Commits_WithoutDeleteHaveNoExpect()
     {
         var session = Create();
@@ -544,7 +544,7 @@ internal static partial class SessionFacadeTests
         Assert.True(new SessionResult(true, [commit], null).ToJson().Contains("\"removeBefore\":null,\"currentWord\":null"), "JSON でも null");
     }
 
-    [Test]
+    [Fact]
     public static void AutoCorrect_NotAfterKeyPassedToApp()
     {
         // 確定したあと、アプリに渡したキー (矢印など) でキャレットが動いたかもしれない: 消す位置がずれるので確定し直さない
@@ -563,7 +563,7 @@ internal static partial class SessionFacadeTests
         Assert.True(!results.SelectMany(r => r.Commits).Any(c => c.DeleteBefore > 0), "関係ない文字を消さない");
     }
 
-    [Test]
+    [Fact]
     public static void AutoCorrect_NotAfterCaretMovedOutside()
     {
         // OS の IME がアプリに通したキー・クリックで動いたと知らせてきた (Meltype IME の "moved")
@@ -581,7 +581,7 @@ internal static partial class SessionFacadeTests
         Assert.True(!results.SelectMany(r => r.Commits).Any(c => c.DeleteBefore > 0), "関係ない文字を消さない");
     }
 
-    [Test]
+    [Fact]
     public static void ShortcutWhileComposing_CommitsThenPassesTheKey()
     {
         var session = Create();
@@ -591,7 +591,7 @@ internal static partial class SessionFacadeTests
         Assert.True(result.Commits.Count == 1, "その前に変換ボックスの内容を確定する");
     }
 
-    [Test]
+    [Fact]
     public static void CtrlHWhileComposing_IsBackSpace()
     {
         // #150: Meltype IME・Mac・Linux も、入力中の Ctrl+H は確定せずに 1 音消す
@@ -602,7 +602,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("あいうえ", result.View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void CtrlUiopWhileComposing_SwitchesKanaAndLetters()
     {
         // #60: Meltype IME・Mac・Linux も、入力中の Ctrl+U/I/O/P は確定せずに F6/F7/F10/F9 と同じ切り替えをする
@@ -616,7 +616,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void ShiftSpace_WhenEmpty_InsertsFullWidthSpace()
     {
         // #246: Meltype IME も、何も打っていないときの Shift+Space は全角スペース (英数のときは半角のままアプリへ)
@@ -630,7 +630,7 @@ internal static partial class SessionFacadeTests
         Assert.True(!result.Consumed && result.Commits.Count == 0, "英数ではアプリに通す");
     }
 
-    [Test]
+    [Fact]
     public static void FullWidthSpaceSetting_SpaceIsFullWidthAndShiftSpaceIsHalfWidth()
     {
         // #881: 設定「スペースの幅」が全角では、Meltype IME も何も打っていないときの Space が全角・Shift+Space が半角 (Meltype キーボードと同じ: #259)
@@ -655,7 +655,7 @@ internal static partial class SessionFacadeTests
         Assert.True(!result.Consumed && result.Commits.Count == 0, "全角でなければ通す");
     }
 
-    [Test]
+    [Fact]
     public static void RoleKeys_OnlyWhenSettingIsOnAndComposing()
     {
         // #199: 入力中の 変換・無変換・ひらがな/カタカナ は、設定が ON なら変換ボックスで使う。
@@ -678,7 +678,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("カナ", session.HandleKey(VirtualKeys.Kana, null, false, false, false, false).View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void ArrowWhileComposing_SelectsClauses()
     {
         var session = Create();
@@ -687,7 +687,7 @@ internal static partial class SessionFacadeTests
         Assert.True(result.Consumed && result.View is { Converting: true }, "変換前の矢印は文節の選択に使う");
     }
 
-    [Test]
+    [Fact]
     public static void Candidates_CanBeSelectedByIndex()
     {
         var session = Create();
@@ -698,7 +698,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal(view.Candidates[2], commit.Commits.Single().Text);
     }
 
-    [Test]
+    [Fact]
     public static void Json_IsEscaped()
     {
         var result = new SessionResult(true, [new TextEdit(2, "a\"b\\c\n", "\"\\")], new CompositionView("x", [], -1, true, "h", ["x"], 0));
@@ -706,7 +706,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal(expected, result.ToJson());
     }
 
-    [Test]
+    [Fact]
     public static void ShowGuide_IsDecidedInTheViewForEveryFront()
     {
         // 固定の操作ガイドを出すかは本体が表示に入れて渡す (JSON のフロントも、変換ボックスを自分で描く Meltype キーボードも同じものを受け取る)
@@ -727,7 +727,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Json_Hint_IsEscaped()
     {
         const string hint = "Tab → \"google\"\\候補\n\r\t\u0001";
@@ -739,7 +739,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal(suggestion, result.GetProperty("spellingSuggestion").GetString(), "書き間違いの修正は独立して残す");
     }
 
-    [Test]
+    [Fact]
     public static void Json_HasTypedKeys_WhenSettingIsOn()
     {
         var session = new TestSession(() => new Settings { TypedKeys = TypedKeysStyle.Keys });
@@ -747,7 +747,7 @@ internal static partial class SessionFacadeTests
         Assert.True(json.Contains("\"typedKeys\":\"kyou\""), json);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_PassesCodeButComposesCommentsAndStrings()
     {
         var session = Create();
@@ -761,7 +761,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("きょうは", Type(session, "kyouha", "/* comment\n")[^1].View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_SetCodeLineMakesCodeJapaneseUntilCaretMoves()
     {
         var session = Create();
@@ -809,7 +809,7 @@ internal static partial class SessionFacadeTests
         Assert.True(!session.CodeEnglishAt(line), "コードの入力欄でなければ日本語");
     }
 
-    [Test]
+    [Fact]
     public static void Terminal_GeneralProfileAllowsJapaneseInput()
     {
         var settings = new Settings
@@ -835,7 +835,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("いま", Type(session, "ima")[^1].View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void Terminal_CodeProfileKeepsCodeInput()
     {
         var settings = new Settings
@@ -864,7 +864,7 @@ internal static partial class SessionFacadeTests
         );
     }
 
-    [Test]
+    [Fact]
     public static void Terminal_WithoutProfileKeepsCodeInput()
     {
         var settings = new Settings
@@ -885,7 +885,7 @@ internal static partial class SessionFacadeTests
         );
     }
 
-    [Test]
+    [Fact]
     public static void Terminal_DisabledAppDoesNotAcceptInput()
     {
         var settings = new Settings
@@ -914,7 +914,7 @@ internal static partial class SessionFacadeTests
         );
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_ClosingQuoteStaysAscii()
     {
         var session = Create();
@@ -928,7 +928,7 @@ internal static partial class SessionFacadeTests
         Assert.True(Type(session, "abc", "x = \"今日は\"").All(r => !r.Consumed), "閉じたあとのキーは英数のまま通す");
     }
 
-    [Test]
+    [Fact]
     public static void MixedInput_ConvertsJapaneseAndKeepsEnglish()
     {
         var session = Create();
@@ -937,7 +937,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("今日はGoogleで検索", result.Commits.Single().Text);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_FollowsTerminalQuotesFromTheTextBeforeCaret()
     {
         var session = Create();
@@ -953,7 +953,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("きょうは", Type(session, "kyouha", field)[^1].View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_ReactivationClearsExplicitJapanese()
     {
         // 同じ入力欄の再有効化 (Mac など): 明示的な日本語指定を引き継がない
@@ -966,7 +966,7 @@ internal static partial class SessionFacadeTests
         Assert.True(!Type(session, "k", "echo ").Single().Consumed, "コードの行に戻る");
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_CommentSlashesWithSigilWordsEnabled()
     {
         var session = Create();
@@ -976,7 +976,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("きょうは", Type(session, "kyouha", field)[^1].View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_LineCommentsContinueAfterCommit()
     {
         // #1623: 本文前の空白や F7 の有無によらず、確定に使った Enter のあとも同じ行のコメントを書ける。
@@ -1002,7 +1002,7 @@ internal static partial class SessionFacadeTests
                     }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_CommentSettingsControlEachMarker()
     {
         (Action<Settings, bool> Set, string[] Prefixes)[] comments =
@@ -1044,7 +1044,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_DisabledDashCommentsPassCommandArguments()
     {
         // 引数の区切りの -- と、その後ろのファイル名・オプションを、Enter まで直接入力する。
@@ -1058,7 +1058,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_CommentSettingsPreserveStringsPromptsAndManualJapanese()
     {
         var settings = WithoutCodeComments();
@@ -1089,7 +1089,7 @@ internal static partial class SessionFacadeTests
         Assert.True(manual.CodeEnglishAt(comment.Text), "キャレットを移動すると英数に戻る");
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_CommentSettingsApplyWithoutRefocusing()
     {
         var settings = new Settings { LiveConversion = false };
@@ -1106,7 +1106,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("いま", Type(session, "ima", field)[^1].View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_CommentSettingsKeepOtherMarkersAndBlockBoundaries()
     {
         // OFF の記号の後ろでも、別の ON の記号や文字列を調べる。
@@ -1144,7 +1144,7 @@ internal static partial class SessionFacadeTests
         CodeCommentRem = false,
     };
 
-    [Test]
+    [Fact]
     public static void CodeInput_SlashCommentBodyWithoutSpace()
     {
         foreach (var prefix in new[] { "", " ", "\t", "kome", "kome " })
@@ -1158,7 +1158,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_HashPrefixSymbolsReachTheEditor()
     {
         foreach (var terminal in new[] { false, true })
@@ -1175,7 +1175,7 @@ internal static partial class SessionFacadeTests
                 }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_HashSymbolsInsideTextComposeNormally()
     {
         foreach (var before in new[] { "x #", "# ", "#コメント #", "str = \"word: #", "/* 説明 #", "/* 前の行\n #", "/* 前の行\n */ #", "/* outer\n/* text */ #", "<!-- 説明 --> #" })
@@ -1199,7 +1199,7 @@ internal static partial class SessionFacadeTests
         Assert.True(kana.HandleKey(0xDB, '[', false, false, false, false, "#").Consumed, "かな入力の記号キーは本文に使う");
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_HashRulesRespectCommentSettings()
     {
         // 指令の見出し・診断文は両方で日本語。それ以外の # は上流のコメントの規則を使う。
@@ -1236,7 +1236,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_DirectiveMessagesStartAfterCommittedSpace()
     {
         foreach (var terminal in new[] { false, true })
@@ -1261,7 +1261,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_HashCommentsContinueAfterCommit()
     {
         foreach (var terminal in new[] { false, true })
@@ -1278,7 +1278,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_DirectivesFollowExistingCommentBoundaries()
     {
         (string Before, bool EditorJapanese, bool TerminalJapanese)[] cases =
@@ -1311,7 +1311,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_HashRulesAllowManualModeChanges()
     {
         var session = new TestSession(() => new Settings { LiveConversion = false, DirectModeAutoDetect = false }) { CodeInput = true };
@@ -1330,7 +1330,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("いま", Type(session, "ima", field)[^1].View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_ExistingHashCommentsSurviveCaretAndFocusChanges()
     {
         foreach (var comment in new[] { "#こめんと", "#コメント", "#説明", "#ｺﾒﾝﾄ", "#「説明」", "#※注意", "#１つめ", "kome#コメント", "#region Foo", "#error 設定", "#warning 旧形式" })
@@ -1347,7 +1347,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_DocCommentMarkersRemainAscii()
     {
         // ドキュメントコメント (///・//!) と区切り (//----) の記号はコメントの記号。本文は日英判定する。
@@ -1362,7 +1362,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_ExistingDirectivesRemainCode()
     {
         foreach (var before in new[] { "#include <stdio.h>", "#include<stdio.h>", "#if(FOO)", "#define NAME", "#TODO ", "#foo", "r#type", "#include日本語", "kome #TODO " })
@@ -1374,7 +1374,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_OtherLineCommentBoundariesRemainTheSame()
     {
         foreach (var input in new[] { "kome--a", "kome-- a", "REMa", "komeREMa", "kome REMa", "kome REM a" })
@@ -1393,7 +1393,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_DashCommentsContinueAfterCommit()
     {
         // #1623: -- の直後に本文を確定しても、続くキーをコードの英数入力に戻さない。
@@ -1415,7 +1415,7 @@ internal static partial class SessionFacadeTests
                 }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_ExistingDashCommentsSurviveCaretAndFocusChanges()
     {
         foreach (var prefix in new[] { "--", "--\t", "kome --", "kome\t--", "kome\u00A0--\u00A0" })
@@ -1431,7 +1431,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_DashCommentsDoNotLeakIntoTheNextLine()
     {
         // 行コメントの本文にある /* などを、次の行に続くコメント・文字列の開始とみなさない。
@@ -1447,7 +1447,7 @@ internal static partial class SessionFacadeTests
                     }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_DashOptionsAndDecrementsRemainCode()
     {
         foreach (var before in new[] { "kome--kome", "kome-- kome", "kome--コメント", "kome-- コメント", "kome--\tコメント", "kome --count", "kome\t--count", "--count", "x--;", "x-- 日本語" })
@@ -1461,7 +1461,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_CompletionNamesRemainDirect()
     {
         foreach (var prefix in new[] { "", "> ", "// メモ ", "#コメント " })
@@ -1477,7 +1477,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_HashCommentsDoNotLeakIntoTheNextLine()
     {
         foreach (var newline in new[] { "\n", "\r\n" })
@@ -1491,7 +1491,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_SlashCommentBodyStartsWithBracket()
     {
         // // の直後に打った [ は本文の始まりなので、コメントの記号にせず 「 にする。
@@ -1502,7 +1502,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("kome//「せつめい」", field.Text);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_KanaInputAfterSlashCommentTypesKana()
     {
         // かな入力では、// の直後の記号のキーもかなを打つ (; は れ)。
@@ -1514,7 +1514,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("れ", next.View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_TerminalSlashArgumentsRemainDirect()
     {
         // シェルの // から始まる引数 (Bazel のラベル・Git Bash のパス) はコメントではないので、引数も後ろに続けて打つ語もコードとして直接入力する。
@@ -1535,7 +1535,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("いま", Type(hash, "ima", new Field("# //"))[^1].View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_TerminalShellWordsWithCommentMarkersRemainDirect()
     {
         // #1665: ターミナルのシェルの -- のオプションと、語の途中の # (引数の数・長さ・前方一致の削除・基数・flake) は、続けて打つ語も英数のまま入れる。
@@ -1565,7 +1565,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_TerminalEditorSlashCommentsComposeJapanese()
     {
         // ターミナルの中のエディター (Vim など) の、空白の後の // コメントは日本語で書く。前の行も含む周辺文字列を返すターミナルでも同じ。
@@ -1584,7 +1584,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("こめんと", Type(block, "komento", new Field("/* 説明\n   "))[^1].View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_TerminalSlashArgumentsDoNotOpenBlocks()
     {
         // 引数の // に続く /* と、ワイルドカードの /* は、次の行まで続くコメントの始まりではない。
@@ -1597,7 +1597,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_KanaInputKeepsTripleSlash()
     {
         // かな入力でも、/// のようにドキュメントコメントの / を続けて打てる (め にしない)。
@@ -1612,7 +1612,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("///", field.Text);
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_TerminalDirectiveMessagesAfterShellPrompt()
     {
         foreach (var prefix in new[] { "user@host:~$ ", "Last login: Mon Jan  1 00:00:00\nuser@host:~$ " })
@@ -1630,7 +1630,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_TerminalHashSymbolsInsideCommentsComposeNormally()
     {
         foreach (var before in new[] { "user@host:~$ # コメント #", "user@host:~$ #region 見出し #", "// コメント #", "str = \"#" })
@@ -1644,7 +1644,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_TerminalWithoutSurroundingTextRecognizesDirectiveMessages()
     {
         foreach (var before in new string?[] { null, "" })
@@ -1659,7 +1659,7 @@ internal static partial class SessionFacadeTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_TerminalWithoutSurroundingTextContinuesLineComments()
     {
         // ターミナルのコメントは、記号の後に空白を打った時点で始まる
@@ -1683,7 +1683,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void CodeInput_UrlSchemesRemainCode()
     {
         // #1623: http:// の // はコメントではない。
@@ -1712,7 +1712,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void EnglishSentence_RemainsEnglish()
     {
         var session = Create();
@@ -1720,7 +1720,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("I want to go to the park", string.Concat(results.SelectMany(r => r.Commits).Select(e => e.Text)));
     }
 
-    [Test]
+    [Fact]
     public static void JoinedFarewell_RemainsEnglish()
     {
         var session = Create();
@@ -1728,7 +1728,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("seeyouagain", string.Concat(results.SelectMany(r => r.Commits).Select(e => e.Text)));
     }
 
-    [Test]
+    [Fact]
     public static void EnglishVerb_ConjugationDoesNotCrossRomajiTokens()
     {
         foreach (var (input, expected) in new[] {
@@ -1741,7 +1741,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void SpaceAroundEnglish_ForgetsOwnCommitAfterKeyPassedToTheApp()
     {
         // 設定「英単語の前後に半角スペース」: アプリに通したキー (BackSpace・改行・空白) の後は、前に確定した文字がキャレットの前に
@@ -1775,7 +1775,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void LanguageContext_ForgetsOwnCommitAfterKeyPassedToTheApp()
     {
         // アプリに通したキーで前の確定を消した後は、前の確定が英語だったか日本語だったかも判定に持ち越さない
@@ -1808,7 +1808,7 @@ internal static partial class SessionFacadeTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Misspelling_IsExposedAndCorrected()
     {
         var session = new TestSession(() => new Settings(), services: new CompositionServices { Misspellings = MisspellingDictionary.Load(null) });
@@ -1817,7 +1817,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("ぶれすれっと", result.View?.Text);
     }
 
-    [Test]
+    [Fact]
     public static void SigilWord_PassesToTheAppUntilSpace()
     {
         // #193: 先頭の @review は打つたびにアプリへ渡し (補完を選べるように)、空白の後は日本語に戻る。
@@ -1835,7 +1835,7 @@ internal static partial class SessionFacadeTests
         Assert.True(Type(session, "@file", (string?)null).All(r => r.Consumed), "キャレットの前を読めなければ普通の入力");
     }
 
-    [Test]
+    [Fact]
     public static void SlashAtStart_IsMiddleDotInText()
     {
         // 文章の入力欄の先頭の / は ・。Space で / にして名前を打つと、/ を確定して名前はアプリへ。
@@ -1878,7 +1878,7 @@ internal static partial class SessionFacadeTests
         Assert.Equal("/", string.Concat(lastSlash.Commits.Select(c => c.Text)));
     }
 
-    [Test]
+    [Fact]
     public static void SigilWord_EndsWhenSpaceReachedTheAppDirectly()
     {
         // #242: Meltype IME は変換中でないときの Space・Enter を Meltype.exe に送らず、アプリに通す。
@@ -1897,7 +1897,7 @@ internal static partial class SessionFacadeTests
         Assert.True(!Type(typing, "@", before: "@xyz ")[0].Consumed, "空白の後の @ はアプリへ");
     }
 
-    [Test]
+    [Fact]
     public static void SigilWord_UsesTextBeforeCaret()
     {
         // キャレットの前の文字を教えてもらえば、それで決める (taro@ は対象外、"> " の後は対象)。
@@ -1914,7 +1914,7 @@ internal static partial class SessionFacadeTests
         Assert.True(!Type(session, "@", before: "")[0].Consumed, "入力欄の先頭の @ はアプリへ");
     }
 
-    [Test]
+    [Fact]
     public static void PrivateField_RemembersNothing()
     {
         // #511: 入力を覚えないように求める入力欄 (ブラウザーのシークレット / InPrivate ウィンドウ) では、選び直した変換を覚えない
@@ -1940,7 +1940,7 @@ internal static partial class SessionFacadeTests
         ChooseHashi(session);
         Assert.Equal("箸を", history.Get("はしを"));
     }
-    [Test]
+    [Fact]
     public static void Runtime_ReloadsChangedConfigInOpenSession()
     {
         // Mac・Linux 版は、設定画面が別のプロセスで config.json を書く。開いたままの入力欄 (IBus はエンジンを入力欄で使い回す) でも、次のキーから効く
@@ -1964,7 +1964,7 @@ internal static partial class SessionFacadeTests
         finally { Directory.Delete(directory, recursive: true); }
     }
 
-    [Test]
+    [Fact]
     public static void Runtime_SessionsShareLearning()
     {
         // 入力欄 (セッション) が 2 つあっても、学習データは 1 つ。B で選び直して保存しても、A で選び直したものが消えない

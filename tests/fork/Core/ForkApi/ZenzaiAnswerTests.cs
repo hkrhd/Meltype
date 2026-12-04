@@ -7,14 +7,14 @@ using Meltype.Engine;
 namespace Meltype.Tests;
 
 /// <summary>個人フォークで追加した Zenzai の答えの採否。</summary>
-internal static class ZenzaiAnswerTests
+public static class ZenzaiAnswerTests
 {
-    [Test]
+    [Fact]
     public static void Fork_ZenzaiEnglishFromKanaReading_PrefersMozcJapanese()
     {
         using var server = new ZenzaiConverterTests.FakeServer { Answer = p => p.Contains("タンイヲトル") ? "TANIwoTORU" : "TANI" };
         using var zenzai = new ZenzaiConverter(server.Endpoint);
-        using var mozc = MozcConverterTests.Fake();
+        using var mozc = FakeMozcHelper.Converter();
         var hybrid = new HybridConverter(mozc, () => zenzai);
         // 偽の Mozc は たんい → 単位、たんいをとる → 単位を|取る
         Assert.Equal("単位", hybrid.ConvertText("たんい", "前の文") ?? "", "読みから作った英字より Mozc の日本語");

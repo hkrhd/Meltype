@@ -8,9 +8,9 @@ using Meltype.Input;
 
 namespace Meltype.Tests;
 
-internal static partial class SessionFacadeTests
+public static partial class SessionFacadeTests
 {
-    [Test]
+    [Fact]
     public static void Fork_ProperNounInput_UsesRegisteredCasingWithoutConversion()
     {
         var directory = Path.Combine(Path.GetTempPath(), "meltype-proper-input-" + Guid.NewGuid().ToString("N"));

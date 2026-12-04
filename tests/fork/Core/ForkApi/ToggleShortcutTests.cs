@@ -7,10 +7,10 @@ using Meltype.Input;
 namespace Meltype.Tests;
 
 /// <summary>個人フォークで追加した入力モード切り替えキーの回帰テスト。</summary>
-internal static class ForkToggleShortcutTests
+public static class ForkToggleShortcutTests
 {
     /// <summary>v15 で既定にした Ctrl+Space を、保存済みの一覧 (プロファイルを含む) に一度だけ足す。空にした一覧は足さない。</summary>
-    [Test]
+    [Fact]
     public static void Fork_ControlSpaceIsAddedToSavedToggleShortcutsOnce()
     {
         var path = Path.Combine(Path.GetTempPath(), "meltype-fork-control-space-" + Guid.NewGuid().ToString("N") + ".json");

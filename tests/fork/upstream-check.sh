@@ -22,8 +22,8 @@ tests="$work/src/Meltype.Core.Tests"
 rm -rf "$work/tests/fork/Core/ForkApi"
 mv "$work/tests/fork/Core" "$tests/Fork"
 # フォークのテストが足す partial class に合わせ、upstream 側の同名クラスも partial にする。
-for name in $(sed -n 's/^internal static partial class \([A-Za-z0-9_]*\).*/\1/p' "$tests"/Fork/*.cs | sort -u); do
-  sed -i "s/^internal static class $name\$/internal static partial class $name/" "$tests"/*.cs
+for name in $(sed -n 's/^public static partial class \([A-Za-z0-9_]*\).*/\1/p' "$tests"/Fork/*.cs | sort -u); do
+  sed -i "s/^public static class $name\$/public static partial class $name/" "$tests"/*.cs
 done
 
-dotnet run --project "$tests" -c Release -- Fork_
+dotnet test --project "$tests" -c Release --filter-method '*Fork_*'

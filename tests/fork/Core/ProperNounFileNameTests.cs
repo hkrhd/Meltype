@@ -7,9 +7,9 @@ using Meltype.Ime;
 
 namespace Meltype.Tests;
 
-internal static partial class SessionFacadeTests
+public static partial class SessionFacadeTests
 {
-    [Test]
+    [Fact]
     public static void Fork_ProperNounFileName_UsesRegisteredCasingBeforeExtension()
     {
         var directory = Path.Combine(Path.GetTempPath(), "meltype-proper-filename-" + Guid.NewGuid().ToString("N"));

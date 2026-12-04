@@ -9,14 +9,14 @@ using Meltype.Engine;
 using Meltype.Input;
 using Meltype.Learning;
 
-using static Meltype.Tests.TypingHarness;
+using static Meltype.DevTools.TypingHarness;
 
 namespace Meltype.Tests;
 
 /// <summary>個人フォークで追加した入力動作の回帰テスト。</summary>
-internal static partial class CompositionTests
+public static partial class CompositionTests
 {
-    [Test]
+    [Fact]
     public static void Fork_QuestionBeforeEnglish_PrefersKanjiAndKeepsKanaSelectable()
     {
         foreach (var live in new[] { false, true })
@@ -47,7 +47,7 @@ internal static partial class CompositionTests
                 }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_QuestionBeforeEnglish_KeepsWordsAndExplicitAlphabet()
     {
         foreach (var live in new[] { false, true })
@@ -69,7 +69,7 @@ internal static partial class CompositionTests
         Assert.Equal("nanmm", alphabet.Host.Document, "明示した英字入力を維持する");
     }
 
-    [Test]
+    [Fact]
     public static void Fork_LongVowel_KeepsFormatterReadingJapanese()
     {
         foreach (var live in new[] { false, true })
@@ -82,7 +82,7 @@ internal static partial class CompositionTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_ThreeSoundKatakanaWord_IsNotSplitByTrailingEnglish()
     {
         foreach (var (typed, expected) in new[] { ("sukirude", "すきるで"), ("apudego", "あぷでご") })
@@ -93,7 +93,7 @@ internal static partial class CompositionTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_LShape_DefaultsToCapitalLAndKanji()
     {
         foreach (var live in new[] { false, true })
@@ -109,7 +109,7 @@ internal static partial class CompositionTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_ShortcutNotation_KeepsLettersAndCapitalizesModifiers()
     {
         foreach (var live in new[] { false, true })
@@ -141,7 +141,7 @@ internal static partial class CompositionTests
         Assert.Equal("かーど", japanese.Host.Document, "変換前のかな入力では通常の長音を維持する（カタカナ変換の検証ではない）");
     }
 
-    [Test]
+    [Fact]
     public static void Fork_DaysAndCounts_RemainJapaneseWhenNumbersRepeat()
     {
         foreach (var live in new[] { false, true })
@@ -163,7 +163,7 @@ internal static partial class CompositionTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_DayCandidate_KeepsOtherMeaningsSelectable()
     {
         var converter = new SplitConverter(new()
@@ -187,7 +187,7 @@ internal static partial class CompositionTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_Machines_NumberAndDaiBecomesHalfWidthCount()
     {
         // 変換エンジンは 数 | 代 に分けるか (に代・三代)、1 つの語にする (重大・廿代)。どちらも 1〜20 は N台 (半角) にする
@@ -215,7 +215,7 @@ internal static partial class CompositionTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_DaysOfMonth_NumberAndKaBecomesDay()
     {
         // 変換エンジンが数字と「か」を 1 つの文節にしても、別の文節にしても、2〜10 の「か」は日数にする (2ka → 2日)
@@ -241,7 +241,7 @@ internal static partial class CompositionTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_ReadableEnglishWord_SpaceCommitsTheWholeWord()
     {
         foreach (var live in new[] { false, true })
@@ -283,7 +283,7 @@ internal static partial class CompositionTests
         Assert.Equal("あうと", shifted.Showing, "Shift+Space では日本語を変換できる");
     }
 
-    [Test]
+    [Fact]
     public static void Fork_No_UsesSpaceToChooseEnglish()
     {
         foreach (var learned in new bool?[] { null, false, true })
@@ -329,7 +329,7 @@ internal static partial class CompositionTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_LearnedKa_StaysJapaneseInAutoDetection()
     {
         var memory = new LanguageMemory(null);
@@ -352,7 +352,7 @@ internal static partial class CompositionTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_LearnedEnglishEndingInN_KeepsTheFollowingParticle()
     {
         var memory = new LanguageMemory(null);
@@ -393,7 +393,7 @@ internal static partial class CompositionTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_DoubleN_KeepsJapaneseReadings()
     {
         foreach (var (input, expected) in new[]
@@ -435,7 +435,7 @@ internal static partial class CompositionTests
         };
     }
 
-    [Test]
+    [Fact]
     public static void Fork_Period_UsesOnlyTheCharacterImmediatelyBeforeTheCaret()
     {
         foreach (var (before, expected) in new (string?, string)[]
@@ -455,7 +455,7 @@ internal static partial class CompositionTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_Period_PreservesTheChosenWidthWhileTypingAndDeleting()
     {
         foreach (var live in new[] { false, true })
@@ -487,7 +487,7 @@ internal static partial class CompositionTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_Period_UsesTheSelectedConversionAndCurrentCaretPosition()
     {
         foreach (var continueAfterConversion in new[] { false, true })
@@ -511,7 +511,7 @@ internal static partial class CompositionTests
         Assert.Equal("にほんご。", committed.Host.Document, "確定済み日本語の直後");
     }
 
-    [Test]
+    [Fact]
     public static void Fork_UserDictionary_ParticlePrefixDoesNotSplitAWholeWord()
     {
         foreach (var live in new[] { false, true })
@@ -545,7 +545,7 @@ internal static partial class CompositionTests
         }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_WholeReadingHistory_PrevailsOverShortUserWordsAndEngineSplits()
     {
         foreach (var live in new[] { false, true })
@@ -577,7 +577,7 @@ internal static partial class CompositionTests
                 }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_WholeReadingHistory_KeepsKanaInsideALongerInput()
     {
         foreach (var live in new[] { false, true })
@@ -598,7 +598,7 @@ internal static partial class CompositionTests
             }
     }
 
-    [Test]
+    [Fact]
     public static void Fork_UserDictionary_WordCuttingAnEngineClause_IsNotSplitOut()
     {
         // かん → 燗 を登録すると、かんきせん (換気|扇 と区切る) の頭の かん で区切って 燗|汽船 になっていた。
@@ -629,7 +629,7 @@ internal static partial class CompositionTests
         Assert.Equal("燗をする", string.Concat(k.Host.View!.Clauses!));
     }
 
-    [Test]
+    [Fact]
     public static void Fork_UserDictionary_DoesNotSplitOkuriganaFromAWord()
     {
         var dictionary = new UserDictionary(null, builtIn: false);
@@ -655,9 +655,9 @@ internal static partial class CompositionTests
     }
 }
 
-internal static partial class CompositionTests
+public static partial class CompositionTests
 {
-    [Test]
+    [Fact]
     public static void Fork_Hyphen_BeforeEnglishIsHalfWidthOption()
     {
         // 英語と判定した語のすぐ前の - は、コマンドのオプション (-r・--force) として半角にする。後ろが日本語なら長音のまま
