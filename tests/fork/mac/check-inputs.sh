@@ -37,7 +37,7 @@ for live in false true; do
     printf 'agents\tAGENTS\nagents \tAGENTS \ngithub\tGitHub\ngithub \tGitHub \niphone\tiPhone\niphone \tiPhone \n' >> "$temporary/checks.tsv"
     printf 'claude\tclaude\nclaude \tclaude \nClaude\tclaude\nClaude \tclaude \nCLAUDE\tclaude\nClaude.md\tclaude.md\nClaude.md \tclaude.md \n' >> "$temporary/checks.tsv"
     printf 'no\tの\nno no\tno の\nno problem\tno problem\nI have no problem\tI have no problem\n' >> "$temporary/checks.tsv"
-    printf 'auto no\tauto の\n' >> "$temporary/checks.tsv"
+    printf 'auto no\tアウトの\n' >> "$temporary/checks.tsv"
     printf 'google ni\tGoogle に\n' >> "$temporary/checks.tsv"
     printf 'kyouhagithubde \t今日はGitHubで\n' >> "$temporary/checks.tsv"
     printf 'macnanode\tmacなので\nmacnanode \tmacなので\nmacdakara\tmacだから\nmacdakara \tmacだから\n' >> "$temporary/checks.tsv"

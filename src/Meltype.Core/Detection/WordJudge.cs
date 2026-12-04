@@ -115,20 +115,16 @@ internal sealed class WordJudge
     }
 
     /// <summary>
-    /// Space で区切った単独の英単語か。子音が残る語 (my, meeting) と、かなでも読める 4 文字以上の語 (auto, make) は、
-    /// 英語として確定して空白を入れる。日本語由来の語・よく使う日本語・ユーザーが日本語として登録した語は変換する。
+    /// Space を押した時点で、かなにならない子音が残る英単語か (my, by, meeting)。日本語として変換しても子音が残るだけなので、
+    /// 英語として確定して空白を入れる。
     /// </summary>
-    public bool IsEnglishAtWordEnd(LanguageLearning learning, string raw, bool manual)
+    public bool IsEnglishAtWordEnd(string raw, bool manual)
     {
         if (manual || raw.Length < 2 || !raw.All(char.IsAsciiLetter)) return false;
         var lower = raw.ToLowerInvariant();
         var analysis = Romaji.Analyze(lower);
-        if (!analysis.IsValid) return false;
-        if (analysis.Partial.Length > 0 && analysis.Partial is not ("n" or "nn"))
-            return _english.Words.ContainsWord(lower) || IsCommonEnglishWord(lower);
-        var kana = Romaji.ConvertLenient(lower, final: true);
-        return lower.Length >= 4 && _english.Words.ContainsWord(lower) && learning.Get(lower) != false &&
-            !IsJapaneseOriginWord(lower) && !ReadingLattice.IsNounParticle(kana) && !IsJapaneseWord(kana) && !UserJapanese.Contains(kana);
+        if (!analysis.IsValid || analysis.Partial.Length == 0 || analysis.Partial is "n" or "nn") return false;
+        return _english.Words.ContainsWord(lower) || IsCommonEnglishWord(lower);
     }
 
     /// <summary>同梱のよく使う英単語の一覧 (english-words.txt) にある語か。</summary>

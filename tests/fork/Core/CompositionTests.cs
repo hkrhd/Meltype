@@ -242,16 +242,28 @@ public static partial class CompositionTests
     }
 
     [Fact]
-    public static void Fork_ReadableEnglishWord_SpaceCommitsTheWholeWord()
+    public static void Fork_ReadableEnglishWord_ConvertsExceptInEnglishContext()
     {
+        // upstream と同じく、英語の続きでない単独の語 (auto・make) は Space で日本語に変換する。
+        // 英語の続き (English auto・I use make) は、Space で英単語と空白を確定する。
         foreach (var live in new[] { false, true })
-            foreach (var before in new[] { "", "English ", "I use ", "日本語" })
+            foreach (var before in new[] { "English ", "I use " })
                 foreach (var word in new[] { "auto", "make" })
                 {
                     var k = new Keyboard(live: live);
                     k.Host.PrecedingText = before;
                     k.Type(word + " ");
-                    Assert.Equal(word + " ", k.Host.Document, $"Space で単独の英単語と空白を確定する: {word}, live={live}, before={before}");
+                    Assert.Equal(word + " ", k.Host.Document, $"英語の続きの英単語は Space で確定する: {word}, live={live}, before={before}");
+                }
+
+        foreach (var live in new[] { false, true })
+            foreach (var before in new[] { "", "日本語" })
+                foreach (var (word, expected) in new[] { ("auto", "あうと"), ("make", "まけ") })
+                {
+                    var k = new Keyboard(live: live);
+                    k.Host.PrecedingText = before;
+                    k.Type(word + " ");
+                    Assert.Equal(expected, k.Showing, $"英語の続きでない単語は日本語に変換する: {word}, live={live}, before={before}");
                 }
 
         foreach (var live in new[] { false, true })
