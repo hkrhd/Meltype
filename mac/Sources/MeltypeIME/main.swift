@@ -130,9 +130,10 @@ func runChecks(inputPath: String?, candidatePath: String?, predictions: Bool) ->
         check("英語補完: C ABI経由のクリックで確定", clicked?.result.view == nil && document.text == again?.result.view?.candidates?.items.first)
         document.text = ""
         let single = type("decision", into: document)
-        check("英語補完: 1件の候補も取得", single?.result.view?.candidates?.items == ["decisions"])
+        // upstream が英単語の一覧を広げた (5442158b) ので、decision の続きは decisions だけではない (tests/fork/LocalChecks/Program.cs と同じ)。
+        check("英語補完: 候補に decisions を含む", single?.result.view?.candidates?.items.contains("decisions") == true)
         _ = type("\t\n", into: document)
-        check("英語補完: 1件の候補も確定", document.text == "decisions")
+        check("英語補完: 先頭の候補を確定", document.text == "decisions")
         return failures == 0 ? 0 : 1
     }
     if let candidatePath {
