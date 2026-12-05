@@ -141,6 +141,14 @@ public static class FeedbackTests
     }
 
     [Fact]
+    public static void BrandSpelling_IsEnglishInLowercase()
+    {
+        // brands.txt の綴りを大文字・小文字まで同じときだけ英単語にしていたので、小文字の vrchatwo を vrc|は|two に割っていた
+        // fork は固有名詞の登録表記を表示するので、小文字の ime も IME になる
+        TypingHarness.AssertCommitted(("vrchatwo", "VRChatを"), ("VRChatwo", "VRChatを"), ("ime", "IME"), ("IMEde", "IMEで"));
+    }
+
+    [Fact]
     public static void Issue2651_ZenzModelNameStaysEnglish()
     {
         // モデル名 zenz が「ぜん」と打ちかけの子音に分かれていた。ぜんぜん は同じ綴りで始まっても日本語。
