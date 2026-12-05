@@ -425,6 +425,7 @@ public static partial class CompositionTests
     private sealed class KansenConverter : IKanjiConverter
     {
         public IReadOnlyList<ConversionClause>? Convert(ConversionRequest request) => Clauses(request.Hiragana);
+        public IReadOnlyList<ConversionClause>? Cached(ConversionRequest request) => Clauses(request.Hiragana);
         private static IReadOnlyList<ConversionClause>? Clauses(string hiragana) => hiragana switch
         {
             "かんきせん" => [new("かんき", "換気"), new("せん", "扇")],
